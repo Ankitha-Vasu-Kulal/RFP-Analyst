@@ -1,0 +1,4107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RFP Analyst — AI Summarizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --surface: #161719;
+    --surface2: #1e2024;
+    --border: #2a2c31;
+    --border-active: #4a6cf7;
+    --text: #e8e9eb;
+    --text-muted: #7a7d87;
+    --text-dim: #4a4d55;
+    --accent: #4a6cf7;
+    --accent-soft: rgba(74,108,247,0.12);
+    --green: #22c55e;
+    --green-soft: rgba(34,197,94,0.10);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245,158,11,0.10);
+    --red: #ef4444;
+    --red-soft: rgba(239,68,68,0.10);
+    --purple: #a855f7;
+    --purple-soft: rgba(168,85,247,0.10);
+    --radius: 10px;
+  }
+
+  /* ── Light theme ─────────────────────────────────────────────────────────── */
+  [data-theme="light"] {
+    --bg:          #f5f6f8;
+    --surface:     #ffffff;
+    --surface2:    #f0f2f5;
+    --border:      #dde1e7;
+    --border-active: #4a6cf7;
+    --text:        #1a1d23;
+    --text-muted:  #6b7280;
+    --text-dim:    #9ca3af;
+    --accent:      #4a6cf7;
+    --accent-soft: rgba(74,108,247,0.10);
+    --green:       #16a34a;
+    --green-soft:  rgba(22,163,74,0.10);
+    --amber:       #d97706;
+    --amber-soft:  rgba(217,119,6,0.10);
+    --red:         #dc2626;
+    --red-soft:    rgba(220,38,38,0.10);
+    --purple:      #9333ea;
+    --purple-soft: rgba(147,51,234,0.10);
+  }
+
+  /* Theme toggle button */
+  .theme-toggle {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 20px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text-muted); font-size: 12px; font-family: 'Inter', sans-serif;
+    font-weight: 500; transition: all 0.2s; user-select: none;
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ── */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface);
+    opacity: 0.97;
+    backdrop-filter: blur(12px);
+  }
+  .logo-mark {
+    width: 34px; height: 34px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500; font-size: 14px; color: #fff;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  header span {
+    margin-left: auto;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 10px; border-radius: 20px;
+  }
+
+  main { flex: 1; max-width: 1100px; margin: 0 auto; padding: 40px 24px; width: 100%; }
+
+  /* ── Grid ── */
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── Form Controls ── */
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+  label:first-of-type { margin-top: 0; }
+
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--border-active); }
+  textarea { resize: vertical; min-height: 120px; }
+  select { cursor: pointer; }
+  select option { background: var(--surface2); }
+
+  /* ── File Drop ── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .drop-zone:hover, .drop-zone.drag { border-color: var(--accent); background: var(--accent-soft); }
+  .drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop-icon { font-size: 28px; margin-bottom: 8px; }
+  .drop-text { font-size: 13px; color: var(--text-muted); }
+  .drop-text strong { color: var(--accent); }
+  .drop-file-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--green);
+    margin-top: 8px;
+    display: flex; align-items: center; gap: 6px; justify-content: center;
+  }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 2px; background: var(--surface2); border-radius: 8px; padding: 3px; margin-bottom: 12px; }
+  .tab {
+    flex: 1; padding: 7px; text-align: center;
+    font-size: 12px; font-weight: 500;
+    border-radius: 6px; cursor: pointer;
+    transition: all 0.15s; color: var(--text-muted);
+    border: none; background: none;
+  }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none; border-radius: 8px;
+    padding: 12px 20px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 20px;
+  }
+  .btn:hover:not(:disabled) { background: #5a7af8; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(74,108,247,0.35); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn.loading { animation: pulse 1.4s ease infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+  /* ── Toggle ── */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 16px;
+  }
+  .toggle-label { font-size: 12px; color: var(--text-muted); }
+  .toggle {
+    position: relative; width: 36px; height: 20px;
+    background: var(--border); border-radius: 10px;
+    cursor: pointer; transition: background 0.2s;
+    border: none;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: ''; position: absolute;
+    top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: #fff; border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(16px); }
+
+  /* ── Results Panel ── */
+  .results { display: flex; flex-direction: column; gap: 16px; }
+
+  .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 400px; gap: 12px;
+    color: var(--text-dim);
+  }
+  .empty-icon { font-size: 48px; opacity: 0.3; }
+  .empty-text { font-size: 14px; }
+
+  /* ── Telemetry Bar ── */
+  .telemetry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    display: flex; gap: 24px; flex-wrap: wrap; align-items: center;
+  }
+  .tele-item { display: flex; flex-direction: column; gap: 2px; }
+  .tele-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  .tele-val { font-size: 15px; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .tele-val.green { color: var(--green); }
+  .tele-val.amber { color: var(--amber); }
+  .tele-val.blue { color: var(--accent); }
+  .tele-divider { width: 1px; height: 32px; background: var(--border); }
+  .langsmith-badge {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--purple);
+    background: var(--purple-soft);
+    border: 1px solid rgba(168,85,247,0.2);
+    padding: 4px 10px; border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: blink 1.5s ease infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* ── Summary Sections ── */
+  .section-header {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 5px;
+    margin-bottom: 12px;
+    display: inline-block;
+  }
+  .s-blue { background: var(--accent-soft); color: var(--accent); }
+  .s-green { background: var(--green-soft); color: var(--green); }
+  .s-amber { background: var(--amber-soft); color: var(--amber); }
+  .s-red { background: var(--red-soft); color: var(--red); }
+  .s-purple { background: var(--purple-soft); color: var(--purple); }
+
+  .exec-summary {
+    font-family: 'DM Serif Display', serif;
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--text);
+    padding: 20px 22px;
+    border-left: 3px solid var(--accent);
+    background: var(--surface2);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .meta-item { background: var(--surface2); border-radius: 7px; padding: 10px 12px; }
+  .meta-key { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 3px; }
+  .meta-val { font-size: 13px; color: var(--text); font-weight: 500; }
+
+  .pill-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-size: 12px; padding: 5px 12px;
+    border-radius: 20px;
+    font-family: 'Inter', sans-serif;
+    background: var(--surface2); color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: rgba(74,108,247,0.3); }
+  .pill.green { background: var(--green-soft); color: var(--green); border-color: rgba(34,197,94,0.3); }
+  .pill.red { background: var(--red-soft); color: var(--red); border-color: rgba(239,68,68,0.3); }
+  .pill.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.3); }
+
+  .item-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .item-list li {
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 7px;
+    font-size: 13px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .item-list li::before { content: '→'; color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+  .item-list.warn li::before { content: '⚠'; color: var(--amber); }
+  .item-list.danger li::before { content: '✕'; color: var(--red); }
+  .item-list.check li::before { content: '✓'; color: var(--green); }
+  .item-list.idea li::before { content: '★'; color: var(--purple); }
+
+  .dates-table { width: 100%; border-collapse: collapse; }
+  .dates-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .dates-table td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .dates-table tr:last-child td { border-bottom: none; }
+  .date-val { font-family: 'DM Mono', monospace; color: var(--amber); font-size: 12px; }
+
+  .eval-bar-row { display: flex; flex-direction: column; gap: 10px; }
+  .eval-item { background: var(--surface2); border-radius: 8px; padding: 12px; }
+  .eval-top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .eval-name { font-size: 13px; font-weight: 500; }
+  .eval-weight { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--accent); }
+  .eval-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .eval-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 1s ease; }
+  .eval-desc { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+  .sub-card { background: var(--surface2); border-radius: 8px; padding: 14px; }
+  .sub-card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 10px; font-family: 'DM Mono', monospace; }
+
+  /* ── Export ── */
+  .export-row { display: flex; gap: 10px; margin-top: 4px; }
+  .export-btn {
+    flex: 1; padding: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px; cursor: pointer;
+    color: var(--text-muted); font-size: 12px;
+    transition: all 0.15s;
+  }
+  .export-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  /* ── Error ── */
+  .error-box {
+    background: var(--red-soft);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 8px; padding: 14px 16px;
+    font-size: 13px; color: var(--red);
+  }
+
+  /* ── Spinner ── */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Progress Steps ── */
+  .progress-steps { display: flex; flex-direction: column; gap: 10px; }
+  .step {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--text-muted);
+    opacity: 0.4; transition: opacity 0.3s;
+  }
+  .step.active { opacity: 1; color: var(--text); }
+  .step.done { opacity: 0.7; color: var(--green); }
+  .step-icon { width: 24px; height: 24px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+  .step.active .step-icon { background: var(--accent); color: #fff; }
+  .step.done .step-icon { background: var(--green-soft); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 16px 32px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── Gate 1 Decision Panel ────────────────────────────────────────────────── */
+  .gate1-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: 2px solid var(--accent); border-radius: var(--radius); overflow: hidden;
+  }
+  .gate1-divider {
+    display: flex; align-items: center; gap: 12px; padding: 12px 24px;
+    background: var(--surface2); border-bottom: 1px solid var(--border);
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent);
+  }
+  .gate1-divider::before, .gate1-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .gate1-body { display: grid; grid-template-columns: 120px 1fr 1fr; }
+  @media (max-width: 900px) { .gate1-body { grid-template-columns: 1fr; } }
+  .gate1-verdict, .gate1-signals, .gate1-right { padding: 20px; }
+  .gate1-signals { border-left: 1px solid var(--border); }
+  .gate1-right   { border-left: 1px solid var(--border); }
+  .gate1-verdict { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .gate1-section-label { font-size: 10px; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px; }
+  /* Score ring */
+  .score-ring-wrap { position: relative; width: 80px; height: 80px; }
+  .score-ring-wrap svg { transform: rotate(-90deg); }
+  .score-ring-bg   { fill: none; stroke: var(--border); stroke-width: 7; }
+  .score-ring-fill { fill: none; stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+  .score-ring-fill.green { stroke: var(--green); }
+  .score-ring-fill.amber { stroke: var(--amber); }
+  .score-ring-fill.red   { stroke: var(--red); }
+  .score-ring-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 600; }
+  .score-ring-number.green { color: var(--green); }
+  .score-ring-number.amber { color: var(--amber); }
+  .score-ring-number.red   { color: var(--red); }
+  .verdict-label        { font-size: 15px; font-weight: 700; font-family: 'DM Serif Display', serif; }
+  .verdict-label.BID    { color: var(--green); }
+  .verdict-label.REVIEW { color: var(--amber); }
+  .verdict-label.NO_BID { color: var(--red); }
+  .verdict-conf  { font-size: 10px; color: var(--text-muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+  .hard-fail     { font-size: 11px; color: var(--red); background: var(--red-soft); border-radius: 5px; padding: 5px 8px; font-family: 'DM Mono', monospace; margin-top: 4px; }
+  /* Signal bars */
+  .sig-grid  { display: flex; flex-direction: column; gap: 7px; }
+  .sig-top   { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+  .sig-name  { font-size: 11px; color: var(--text-muted); }
+  .sig-val   { font-size: 11px; font-family: 'DM Mono', monospace; font-weight: 600; }
+  .sig-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .sig-fill  { height: 100%; border-radius: 2px; transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+  /* Reasons / risks */
+  .rr-row  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rr-col  { display: flex; flex-direction: column; gap: 5px; }
+  .rr-title { font-size: 10px; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .rr-title.green { color: var(--green); }
+  .rr-title.red   { color: var(--red); }
+  .rr-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .rr-list li { font-size: 11px; line-height: 1.5; color: var(--text-muted); padding: 6px 8px; background: var(--surface2); border-radius: 5px; }
+  .rr-list li.green { border-left: 2px solid var(--green); }
+  .rr-list li.red   { border-left: 2px solid var(--red); }
+  .rec-action { font-size: 12px; line-height: 1.7; color: var(--text-muted); padding: 10px 12px; background: var(--surface2); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  /* BID / NO BID buttons */
+  .gate-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gate-btn { padding: 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); cursor: pointer; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; transition: all 0.18s; color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .gate-btn.bid:hover   { border-color: var(--green); background: var(--green-soft); color: var(--green); transform: translateY(-1px); }
+  .gate-btn.nobid:hover { border-color: var(--red);   background: var(--red-soft);   color: var(--red);   transform: translateY(-1px); }
+  .gate-btn:disabled    { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+  /* Decision recorded banner */
+  .decision-banner { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 8px; font-size: 12px; font-weight: 500; margin-top: 10px; }
+  .decision-banner.bid   { background: var(--green-soft); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+  .decision-banner.nobid { background: var(--red-soft);   color: var(--red);   border: 1px solid rgba(239,68,68,0.25); }
+  /* Reason textarea */
+  .reason-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 11px; padding: 8px 10px; outline: none; resize: none; transition: border-color 0.15s; min-height: 52px; }
+  .reason-input:focus        { border-color: var(--border-active); }
+  .reason-input::placeholder { color: var(--text-dim); }
+
+
+  /* ── KB Matcher Panel ──────────────────────────────────────────────────────── */
+  /* ── KB Matcher ─────────────────────────────────────────────────────────── */
+
+  .kb-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--purple);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  /* Header divider */
+  .kb-divider {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 24px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--purple);
+  }
+  .kb-divider::before,
+  .kb-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* Body wrapper */
+  .kb-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Meta row: matches found + chunks searched */
+  .kb-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 4px;
+  }
+  .kb-meta-left  { font-size: 13px; font-weight: 600; color: var(--text); }
+  .kb-meta-right { font-size: 11px; color: var(--text-dim); font-family: 'DM Mono', monospace; }
+
+  /* Loading */
+  .kb-loading {
+    display: flex; align-items: center; gap: 14px;
+    padding: 32px 24px; color: var(--text-muted); font-size: 13px;
+  }
+  .kb-spinner {
+    width: 20px; height: 20px; flex-shrink: 0;
+    border: 2px solid var(--border); border-top-color: var(--purple);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+
+  /* Empty state */
+  .kb-empty {
+    padding: 40px 24px; text-align: center; color: var(--text-muted);
+  }
+  .kb-empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.3; }
+  .kb-empty-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .kb-empty-sub   { font-size: 12px; line-height: 1.6; }
+
+  /* Match card */
+  .kb-match {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .kb-match:hover {
+    border-color: rgba(168,85,247,0.4);
+    box-shadow: 0 2px 12px rgba(168,85,247,0.08);
+  }
+
+  /* Card header — always visible, click to expand */
+  .kb-match-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Rank medal */
+  .kb-rank {
+    width: 36px; height: 36px;
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 700;
+  }
+  .kb-rank.r1 { background: rgba(245,158,11,0.15); color: var(--amber);    border: 1px solid rgba(245,158,11,0.35); }
+  .kb-rank.r2 { background: rgba(148,163,184,0.12); color: #94a3b8;        border: 1px solid rgba(148,163,184,0.25); }
+  .kb-rank.r3 { background: rgba(180,130,70,0.12);  color: #c8904a;        border: 1px solid rgba(180,130,70,0.25);  }
+  .kb-rank.r4,
+  .kb-rank.r5 { background: var(--surface);         color: var(--text-dim); border: 1px solid var(--border); }
+
+  /* Title + client */
+  .kb-match-title { flex: 1; min-width: 0; }
+  .kb-match-name  {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .kb-match-meta  { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  /* Relevance score badge */
+  .kb-score {
+    font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 700;
+    padding: 4px 12px; border-radius: 20px; flex-shrink: 0;
+  }
+  .kb-score.high   { background: var(--green-soft);  color: var(--green);       border: 1px solid rgba(34,197,94,0.2);   }
+  .kb-score.medium { background: var(--amber-soft);  color: var(--amber);       border: 1px solid rgba(245,158,11,0.2);  }
+  .kb-score.low    { background: var(--surface);     color: var(--text-muted);  border: 1px solid var(--border);         }
+
+  /* Expand chevron */
+  .kb-chevron {
+    color: var(--text-dim); font-size: 11px;
+    transition: transform 0.2s; flex-shrink: 0;
+  }
+  .kb-chevron.open { transform: rotate(180deg); }
+
+  /* Expanded body */
+  .kb-match-body {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 20px;
+  }
+  .kb-match-body.open  { display: flex; flex-direction: column; gap: 16px; }
+
+  /* Why relevant block */
+  .kb-why {
+    font-size: 13px; line-height: 1.75; color: var(--text);
+    padding: 14px 16px;
+    background: var(--surface);
+    border-left: 3px solid var(--purple);
+    border-radius: 0 8px 8px 0;
+  }
+
+  /* Key overlap section */
+  .kb-section-label {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  .kb-overlap-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kb-pill {
+    font-size: 12px; padding: 4px 12px; border-radius: 20px;
+    background: var(--purple-soft); color: var(--purple);
+    border: 1px solid rgba(168,85,247,0.25);
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* Excerpt block */
+  .kb-excerpt {
+    font-size: 12px; line-height: 1.7; color: var(--text-muted);
+    font-family: 'Inter', sans-serif;
+    background: var(--surface);
+    border-radius: 8px; padding: 14px 16px;
+    border: 1px solid var(--border);
+  }
+
+
+
+  /* ── Clarification Questions ──────────────────────────────────────────────── */
+  .clarify-question {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .clarify-question:hover { border-color: var(--amber); }
+
+  .clarify-priority {
+    font-size: 9px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 3px 8px; border-radius: 20px; flex-shrink: 0;
+    margin-top: 2px; font-weight: 700;
+  }
+  .clarify-priority.HIGH   { background: var(--red-soft);   color: var(--red);   }
+  .clarify-priority.MEDIUM { background: var(--amber-soft); color: var(--amber); }
+  .clarify-priority.LOW    { background: var(--surface);    color: var(--text-muted); border: 1px solid var(--border); }
+
+  .clarify-body { flex: 1; }
+  .clarify-q    { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 5px; }
+  .clarify-why  { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+  .clarify-section {
+    display: inline-block; margin-top: 6px;
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--accent); background: var(--accent-soft);
+    padding: 2px 8px; border-radius: 20px;
+  }
+
+  .clarify-stats {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    padding: 10px 0; margin-bottom: 4px;
+  }
+  .clarify-stat {
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+  }
+  .clarify-stat span { font-weight: 700; }
+  .clarify-stat.high   span { color: var(--red);   }
+  .clarify-stat.medium span { color: var(--amber); }
+  .clarify-stat.low    span { color: var(--text-muted); }
+
+  .clarify-export-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; margin-top: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 7px; cursor: pointer; font-size: 12px;
+    color: var(--text-muted); transition: all 0.15s;
+  }
+  .clarify-export-btn:hover {
+    border-color: var(--amber); color: var(--amber);
+    background: var(--amber-soft);
+  }
+
+
+  /* ── Pricing Estimator ─────────────────────────────────────────────────── */
+  .pricing-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: 2px solid var(--green);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .pricing-divider {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 24px; background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--green);
+  }
+  .pricing-divider::before,
+  .pricing-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .pricing-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Grand total hero */
+  .pricing-hero {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2); border-radius: 10px; padding: 20px 24px;
+    border: 1px solid var(--border);
+  }
+  .pricing-hero-label { font-size: 12px; color: var(--text-muted); font-family:'DM Mono',monospace; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; }
+  .pricing-hero-value { font-size: 28px; font-weight: 700; color: var(--green); font-family:'DM Mono',monospace; }
+  .pricing-hero-sub   { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .pricing-hero-right { text-align: right; }
+
+  /* Line items table */
+  .pricing-table { width: 100%; border-collapse: collapse; }
+  .pricing-table th {
+    font-size: 10px; font-family:'DM Mono',monospace;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-muted); padding: 8px 12px;
+    text-align: left; border-bottom: 1px solid var(--border);
+  }
+  .pricing-table th:not(:first-child) { text-align: right; }
+  .pricing-table td {
+    padding: 12px 12px; font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pricing-table td:not(:first-child) { text-align: right; font-family:'DM Mono',monospace; }
+  .pricing-table tr:last-child td { border-bottom: none; }
+  .pricing-table tr:hover td { background: var(--surface2); }
+  .pricing-role  { font-weight: 500; color: var(--text); }
+  .pricing-count { color: var(--accent); }
+
+  /* Summary breakdown */
+  .pricing-summary { background: var(--surface2); border-radius: 8px; padding: 16px; }
+  .pricing-sum-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; font-size: 13px;
+  }
+  .pricing-sum-row + .pricing-sum-row { border-top: 1px dashed var(--border); }
+  .pricing-sum-row.total {
+    border-top: 2px solid var(--border) !important;
+    padding-top: 10px; margin-top: 4px;
+    font-weight: 700; font-size: 14px;
+  }
+  .pricing-sum-label { color: var(--text-muted); }
+  .pricing-sum-value { font-family:'DM Mono',monospace; color: var(--text); }
+  .pricing-sum-row.total .pricing-sum-value { color: var(--green); }
+
+  /* Notes */
+  .pricing-notes {
+    font-size: 12px; line-height: 1.7; color: var(--text-muted);
+    padding: 12px 14px; background: var(--surface2);
+    border-left: 2px solid var(--green); border-radius: 0 6px 6px 0;
+  }
+
+  /* Loading / empty */
+  .pricing-loading {
+    display: flex; align-items: center; gap: 14px;
+    padding: 32px 24px; color: var(--text-muted); font-size: 13px;
+  }
+  .pricing-spinner {
+    width: 20px; height: 20px; flex-shrink: 0;
+    border: 2px solid var(--border); border-top-color: var(--green);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+
+  /* No pricing data state */
+  .pricing-no-data {
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; padding: 36px 32px; gap: 10px;
+  }
+  .pricing-no-data-icon  { font-size: 36px; opacity: 0.5; }
+  .pricing-no-data-title {
+    font-size: 15px; font-weight: 600; color: var(--text);
+    font-family: 'DM Serif Display', serif;
+  }
+  .pricing-no-data-reason {
+    font-size: 13px; color: var(--amber);
+    background: var(--amber-soft); border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 8px; padding: 10px 16px; max-width: 480px;
+  }
+  .pricing-no-data-hint {
+    font-size: 12px; color: var(--text-muted); max-width: 460px;
+    line-height: 1.65;
+  }
+
+
+  /* ── Gate 2 / Gate 3 UI ───────────────────────────────────────────────────── */
+  .gate-chat-wrap {
+    border-top: 1px solid var(--border);
+    padding: 20px;
+    background: var(--surface);
+  }
+  .gate-chat-label {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  .gate-chat-history {
+    display: flex; flex-direction: column; gap: 10px;
+    max-height: 260px; overflow-y: auto;
+    margin-bottom: 12px; padding-right: 4px;
+  }
+  .gate-chat-msg {
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .gate-chat-msg.human  { flex-direction: row-reverse; }
+  .gate-chat-bubble {
+    max-width: 80%; padding: 10px 14px; border-radius: 12px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .gate-chat-msg.human  .gate-chat-bubble {
+    background: var(--purple-soft); color: var(--purple);
+    border: 1px solid rgba(168,85,247,0.2); border-radius: 12px 12px 2px 12px;
+  }
+  .gate-chat-msg.agent  .gate-chat-bubble {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px 12px 12px 2px;
+  }
+  .gate-chat-input-row {
+    display: flex; gap: 10px; align-items: center;
+  }
+  .gate-chat-input {
+    flex: 1; padding: 10px 14px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif;
+    outline: none; transition: border-color 0.15s;
+  }
+  .gate-chat-input:focus { border-color: var(--purple); }
+  .gate-chat-send {
+    padding: 10px 18px; border-radius: 8px; cursor: pointer;
+    background: var(--purple-soft); color: var(--purple);
+    border: 1px solid rgba(168,85,247,0.3); font-size: 13px;
+    font-weight: 600; transition: all 0.15s; white-space: nowrap;
+  }
+  .gate-chat-send:hover { background: var(--purple); color: white; }
+  .gate-chat-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Approve / revision buttons */
+  .gate-action-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 20px; border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .gate-approve-btn {
+    padding: 10px 24px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; font-weight: 700; border: none;
+    background: var(--green); color: white;
+    transition: opacity 0.15s;
+  }
+  .gate-approve-btn:hover   { opacity: 0.85; }
+  .gate-approve-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .gate-approve-btn.approved {
+    background: var(--green-soft); color: var(--green);
+    border: 1px solid rgba(34,197,94,0.3);
+  }
+  .gate-status {
+    font-size: 12px; color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Pricing editable table */
+  .pricing-table input {
+    background: transparent; border: none; border-bottom: 1px dashed var(--border);
+    color: var(--text); font-family: 'DM Mono', monospace;
+    font-size: 13px; text-align: right; width: 110px; padding: 2px 4px;
+    outline: none;
+  }
+  .pricing-table input:focus { border-bottom-color: var(--green); }
+  .pricing-recalc-btn {
+    padding: 6px 16px; border-radius: 6px; cursor: pointer;
+    font-size: 12px; font-weight: 600;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-muted); transition: all 0.15s;
+  }
+  .pricing-recalc-btn:hover { border-color: var(--green); color: var(--green); }
+  .pricing-approved-banner {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; background: var(--green-soft);
+    border-top: 1px solid rgba(34,197,94,0.2);
+    font-size: 13px; font-weight: 600; color: var(--green);
+  }
+
+
+  /* ── Proposal Generator ─────────────────────────────────────────────────── */
+  .proposal-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: 2px solid var(--accent);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .proposal-divider {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 24px; background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent);
+  }
+  .proposal-divider::before,
+  .proposal-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .proposal-body { padding: 24px; display: flex; flex-direction: column; gap: 0; }
+
+  /* Generate button */
+  .proposal-generate-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 14px 32px; border-radius: 10px; cursor: pointer;
+    font-size: 14px; font-weight: 700; border: none;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    color: white; transition: opacity 0.2s; width: 100%;
+    font-family: 'Inter', sans-serif;
+  }
+  .proposal-generate-btn:hover    { opacity: 0.88; }
+  .proposal-generate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Prerequisites check */
+  .proposal-prereq {
+    display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;
+  }
+  .proposal-prereq-item {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .proposal-prereq-item.met   { color: var(--green);  }
+  .proposal-prereq-item.unmet { color: var(--text-dim); }
+
+  /* Loading */
+  .proposal-loading {
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    padding: 40px 24px; text-align: center;
+  }
+  .proposal-loading-spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  .proposal-loading-label {
+    font-size: 14px; font-weight: 500; color: var(--text);
+  }
+  .proposal-loading-sub {
+    font-size: 12px; color: var(--text-muted);
+  }
+
+  /* Section cards */
+  .proposal-section {
+    border-bottom: 1px solid var(--border);
+  }
+  .proposal-section:last-child { border-bottom: none; }
+
+  .proposal-section-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 20px; cursor: pointer; user-select: none;
+    transition: background 0.15s;
+  }
+  .proposal-section-header:hover { background: var(--surface2); }
+
+  .proposal-section-num {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; font-family: 'DM Mono', monospace;
+    background: var(--accent-soft); color: var(--accent);
+    border: 1px solid rgba(99,102,241,0.25);
+  }
+  .proposal-section-title {
+    flex: 1; font-size: 14px; font-weight: 600; color: var(--text);
+  }
+  .proposal-section-words {
+    font-size: 11px; color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+  }
+  .proposal-section-chevron {
+    color: var(--text-dim); font-size: 11px; transition: transform 0.2s;
+  }
+  .proposal-section-chevron.open { transform: rotate(180deg); }
+
+  .proposal-section-body {
+    display: none; padding: 0 20px 20px 62px;
+  }
+  .proposal-section-body.open { display: block; }
+
+  .proposal-section-content {
+    font-size: 13px; line-height: 1.85; color: var(--text);
+    white-space: pre-wrap; word-break: break-word;
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* Export bar */
+  .proposal-export-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 24px; border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .proposal-export-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 18px; border-radius: 7px; cursor: pointer;
+    font-size: 12px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-muted); transition: all 0.15s;
+  }
+  .proposal-export-btn:hover {
+    border-color: var(--accent); color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .proposal-meta {
+    margin-left: auto; font-size: 11px;
+    color: var(--text-dim); font-family: 'DM Mono', monospace;
+  }
+
+
+  /* ── Proposal section editing ──────────────────────────────────────────── */
+  .proposal-section-actions {
+    display: flex; gap: 8px; margin-left: auto; flex-shrink: 0;
+  }
+  .proposal-action-btn {
+    padding: 4px 12px; border-radius: 6px; cursor: pointer;
+    font-size: 11px; font-weight: 600; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-muted);
+    transition: all 0.15s; font-family: 'Inter', sans-serif;
+  }
+  .proposal-action-btn:hover       { background: var(--surface2); color: var(--text); }
+  .proposal-action-btn.edit:hover  { border-color: var(--accent); color: var(--accent); }
+  .proposal-action-btn.redo:hover  { border-color: var(--amber);  color: var(--amber);  }
+  .proposal-action-btn:disabled    { opacity: 0.4; cursor: not-allowed; }
+
+  .proposal-edit-area {
+    display: none; padding: 0 20px 16px 62px;
+    border-top: 1px dashed var(--border);
+  }
+  .proposal-edit-area.open { display: block; }
+
+  .proposal-edit-textarea {
+    width: 100%; min-height: 220px; padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface2); color: var(--text);
+    font-size: 13px; line-height: 1.75; font-family: 'Inter', sans-serif;
+    resize: vertical; outline: none; box-sizing: border-box;
+    transition: border-color 0.15s;
+  }
+  .proposal-edit-textarea:focus { border-color: var(--accent); }
+  .proposal-edit-actions {
+    display: flex; gap: 10px; margin-top: 10px;
+  }
+  .proposal-save-btn {
+    padding: 7px 18px; border-radius: 7px; cursor: pointer;
+    font-size: 12px; font-weight: 700; border: none;
+    background: var(--accent); color: white; transition: opacity 0.15s;
+  }
+  .proposal-save-btn:hover { opacity: 0.85; }
+  .proposal-cancel-btn {
+    padding: 7px 18px; border-radius: 7px; cursor: pointer;
+    font-size: 12px; font-weight: 600;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-muted); transition: all 0.15s;
+  }
+  .proposal-cancel-btn:hover { color: var(--text); }
+  .proposal-redo-spinner {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid var(--border); border-top-color: var(--amber);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+    vertical-align: middle; margin-right: 4px;
+  }
+
+  /* ── Decision Banner ─────────────────────────────────────────────────────── */
+  .decision-banner {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 16px; border-radius: 8px;
+    font-size: 13px; margin-top: 12px;
+  }
+  .decision-banner.bid {
+    background: var(--green-soft); color: var(--green);
+    border: 1px solid rgba(34,197,94,0.3);
+  }
+  .decision-banner.nobid {
+    background: var(--red-soft); color: var(--red);
+    border: 1px solid rgba(239,68,68,0.3);
+  }
+
+  /* ── Pipeline Flow Banner ────────────────────────────────────────────────── */
+  .flow-banner {
+    display: flex; align-items: center; gap: 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 18px;
+    overflow-x: auto; flex-wrap: nowrap;
+  }
+  .flow-node {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    min-width: 80px; font-size: 10px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--text-dim); text-align: center;
+    transition: color 0.3s;
+  }
+  .flow-node.done   { color: var(--green); }
+  .flow-node.active { color: var(--accent); }
+  .flow-icon {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; background: var(--surface2);
+    border: 1px solid var(--border); transition: all 0.3s;
+  }
+  .flow-node.done   .flow-icon { background: var(--green-soft);  border-color: rgba(34,197,94,0.4); }
+  .flow-node.active .flow-icon { background: var(--accent-soft); border-color: rgba(74,108,247,0.4);
+                                  box-shadow: 0 0 0 3px var(--accent-soft); }
+  .flow-arrow {
+    flex: 1; min-width: 20px; height: 1px; background: var(--border);
+    position: relative; margin: 0 2px; margin-bottom: 18px;
+  }
+  .flow-arrow::after {
+    content: '›'; position: absolute; right: -6px; top: -9px;
+    color: var(--border); font-size: 14px;
+  }
+  .flow-node.done + .flow-arrow  { background: var(--green); }
+  .flow-node.done + .flow-arrow::after { color: var(--green); }
+  .pipeline-progress {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .pipeline-progress-title {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  .pp-step {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    transition: color 0.3s;
+  }
+  .pp-step:last-child { border-bottom: none; }
+  .pp-step.done   { color: var(--green); }
+  .pp-step.active { color: var(--accent); font-weight: 600; }
+  .pp-step.waiting{ color: var(--text-dim); }
+  .pp-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; flex-shrink: 0;
+    background: var(--surface2); border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+  .pp-step.done   .pp-dot { background: var(--green-soft);  color: var(--green);  border-color: rgba(34,197,94,0.4); }
+  .pp-step.active .pp-dot { background: var(--accent-soft); color: var(--accent); border-color: rgba(74,108,247,0.4); }
+  .pp-connector {
+    width: 1px; height: 12px; background: var(--border);
+    margin-left: 9px;
+  }
+  .proposal-regenerate-all-btn {
+    padding: 8px 20px; border-radius: 7px; cursor: pointer;
+    font-size: 12px; font-weight: 600;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-muted); transition: all 0.15s;
+  }
+  .proposal-regenerate-all-btn:hover {
+    border-color: var(--accent); color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+.rfp-archived-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-left: 4px solid var(--red);
+}
+.rfp-archived-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.rfp-archived-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--red);
+  font-family: 'DM Serif Display', serif;
+  margin-bottom: 4px;
+}
+.rfp-archived-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo-mark">RF</div>
+    <h1>RFP Analyst</h1>
+    <span>v1.0 · LangChain + LangSmith</span>
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeToggleBtn">
+      ☀ Light
+    </button>
+  </header>
+
+  <main>
+    <div class="grid">
+      <!-- ── LEFT PANEL ── -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <!-- Input Card -->
+        <div class="card">
+          <div class="card-title">RFP Document</div>
+
+          <div class="tabs">
+            <button class="tab active" onclick="switchTab('file',this)">Upload File</button>
+            <button class="tab" onclick="switchTab('text',this)">Paste Text</button>
+          </div>
+
+          <div id="fileTab">
+            <div class="drop-zone" id="dropZone">
+              <input type="file" id="fileInput" accept=".pdf,.txt,.doc,.docx" onchange="handleFile(this)" />
+              <div class="drop-icon">📄</div>
+              <div class="drop-text">Drop your RFP here or <strong>click to browse</strong></div>
+              <div class="drop-text" style="font-size:11px;margin-top:4px;">PDF, TXT supported</div>
+              <div class="drop-file-name" id="fileName" style="display:none;"></div>
+            </div>
+          </div>
+
+          <div id="textTab" style="display:none;">
+            <textarea id="rfpText" placeholder="Paste your RFP document text here..."></textarea>
+          </div>
+
+          <button class="btn" id="analyzeBtn" onclick="analyze()">
+            <span>Analyze RFP Document</span>
+          </button>
+        </div>
+
+        <!-- Cost Estimator -->
+        <div class="card" id="costEstCard" style="display:none;">
+          <div class="card-title">Cost Estimate</div>
+          <div id="costEstContent"></div>
+        </div>
+
+        <!-- Pipeline Progress -->
+        <div class="pipeline-progress" id="pipelineProgressCard" style="display:none;">
+          <div class="pipeline-progress-title">Pipeline Status</div>
+          <div class="pp-step waiting" id="pp1">
+            <div class="pp-dot">1</div>
+            <span>Upload &amp; Summarize</span>
+          </div>
+          <div class="pp-connector"></div>
+          <div class="pp-step waiting" id="pp2">
+            <div class="pp-dot">2</div>
+            <span>KB Matcher</span>
+          </div>
+          <div class="pp-connector"></div>
+          <div class="pp-step waiting" id="pp3">
+            <div class="pp-dot">3</div>
+            <span>Approve References</span>
+          </div>
+          <div class="pp-connector"></div>
+          <div class="pp-step waiting" id="pp4">
+            <div class="pp-dot">4</div>
+            <span>Bid Scorer</span>
+          </div>
+          <div class="pp-connector"></div>
+          <div class="pp-step waiting" id="pp5">
+            <div class="pp-dot">5</div>
+            <span>BID / NO-BID Decision</span>
+          </div>
+          <div class="pp-connector"></div>
+          <div class="pp-step waiting" id="pp6">
+            <div class="pp-dot">6</div>
+            <span>Pricing Estimator</span>
+          </div>
+          <div class="pp-connector"></div>
+          <div class="pp-step waiting" id="pp7">
+            <div class="pp-dot">7</div>
+            <span>Proposal Generator</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── RIGHT PANEL ── -->
+      <div class="results" id="resultsPanel">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">🔍</div>
+          <div class="empty-text">Upload an RFP document to begin analysis</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>RFP Analyst · LangChain + LangSmith · Cost-optimized with GPT-4o-mini</footer>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let activeTab = 'file';
+let currentFile = null;
+let summaryData = null;
+let currentRfpId = null; // track active rfpId for flow banner updates
+const API_BASE = window.location.port === '8000' ? '' : 'http://localhost:8000';
+
+
+// ── Pipeline Progress Tracker ──────────────────────────────────────────────
+function setPipelineStep(stepNum) {
+  document.getElementById('pipelineProgressCard').style.display = 'block';
+  for (let i = 1; i <= 7; i++) {
+    const el = document.getElementById(`pp${i}`);
+    if (!el) continue;
+    el.classList.remove('done', 'active', 'waiting');
+    const dot = el.querySelector('.pp-dot');
+    if (i < stepNum)  { el.classList.add('done');    dot.textContent = '✓'; }
+    if (i === stepNum){ el.classList.add('active');  dot.textContent = i; }
+    if (i > stepNum)  { el.classList.add('waiting'); dot.textContent = i; }
+  }
+}
+function toggleTheme() {
+  const root = document.documentElement;
+  const btn  = document.getElementById('themeToggleBtn');
+  const isLight = root.getAttribute('data-theme') === 'light';
+
+  if (isLight) {
+    root.removeAttribute('data-theme');
+    btn.innerHTML = '☀ Light';
+    localStorage.setItem('rfp-theme', 'dark');
+  } else {
+    root.setAttribute('data-theme', 'light');
+    btn.innerHTML = '🌙 Dark';
+    localStorage.setItem('rfp-theme', 'light');
+  }
+}
+
+// Restore saved theme on load
+(function() {
+  const saved = localStorage.getItem('rfp-theme');
+  const btn   = document.getElementById('themeToggleBtn');
+  if (saved === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+    if (btn) btn.innerHTML = '🌙 Dark';
+  }
+})();
+
+// ── Running token/cost totals across all pipeline stages ─────────────────────
+const _pipelineTotals = {
+  input_tokens:  0,
+  output_tokens: 0,
+  cost_usd:      0,
+  llm_calls:     0,
+  stages:        [],  // [{name, input, output, cost, calls, time}]
+};
+
+
+
+function buildPipeline(rfpId, container) {
+
+  const pipeline = document.createElement("div");
+  pipeline.id = `pipeline_${rfpId}`;
+  pipeline.className = "pipeline";
+
+  pipeline.appendChild(buildKBContainer(rfpId));
+  pipeline.appendChild(buildScorerPlaceholder(rfpId));
+  pipeline.appendChild(buildPricingPlaceholder(rfpId));
+
+  container.appendChild(pipeline);
+}
+
+
+function buildKBContainer(rfpId) {
+
+  const wrap = document.createElement("div");
+  wrap.id = `kbContainer_${rfpId}`;
+
+  wrap.innerHTML = `
+    <div class="card">
+      <div class="card-title">🔍 KB Matcher</div>
+      <div>Waiting to run...</div>
+    </div>
+  `;
+
+  return wrap;
+}
+
+
+
+function buildScorerPlaceholder(rfpId) {
+
+  const wrap = document.createElement("div");
+
+  wrap.id = `scorerCard_${rfpId}`;
+
+  wrap.innerHTML = `
+    <div class="card disabled">
+      <div class="card-title">📊 Bid Decision Analysis</div>
+      <div>Waiting for KB approval...</div>
+    </div>
+  `;
+
+  return wrap;
+}
+
+function buildPricingPlaceholder(rfpId) {
+
+  const wrap = document.createElement("div");
+
+  wrap.id = `pricingCard_${rfpId}`;
+
+  wrap.innerHTML = `
+    <div class="card disabled">
+      <div class="card-title">💰 Pricing Estimator</div>
+      <div>Waiting for BID decision...</div>
+    </div>
+  `;
+
+  return wrap;
+}
+
+
+
+function _addPipelineStage(name, metadata) {
+  if (!metadata) return;
+  const input  = metadata.cost?.input_tokens  ?? metadata.cost?.prompt_tokens     ?? 0;
+  const output = metadata.cost?.output_tokens ?? metadata.cost?.completion_tokens ?? 0;
+  const cost   = metadata.cost?.usd ?? 0;
+  const calls  = metadata.llm_calls ?? 1;
+  const time   = metadata.processing_time_seconds ?? 0;
+
+  _pipelineTotals.input_tokens  += input;
+  _pipelineTotals.output_tokens += output;
+  _pipelineTotals.cost_usd      += cost;
+  _pipelineTotals.llm_calls     += calls;
+  _pipelineTotals.stages.push({ name, input, output, cost, calls, time });
+
+  _updateTelemetryBar();
+}
+
+function _resetPipelineTotals() {
+  _pipelineTotals.input_tokens  = 0;
+  _pipelineTotals.output_tokens = 0;
+  _pipelineTotals.cost_usd      = 0;
+  _pipelineTotals.llm_calls     = 0;
+  _pipelineTotals.stages        = [];
+}
+
+function _updateTelemetryBar() {
+  const bar = document.getElementById('globalTelemetryBar');
+  if (!bar) return;
+  const t = _pipelineTotals;
+  const totalTokens = t.input_tokens + t.output_tokens;
+  const costColor   = t.cost_usd < 0.01 ? 'green' : t.cost_usd < 0.05 ? 'amber' : 'red';
+
+  bar.querySelector('#tele_input').textContent  = t.input_tokens.toLocaleString();
+  bar.querySelector('#tele_output').textContent = t.output_tokens.toLocaleString();
+  bar.querySelector('#tele_total').textContent  = totalTokens.toLocaleString();
+  bar.querySelector('#tele_cost').textContent   = '$' + t.cost_usd.toFixed(5);
+  bar.querySelector('#tele_cost').className     = 'tele-val ' + costColor;
+  bar.querySelector('#tele_calls').textContent  = t.llm_calls;
+}
+
+function toArr(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean);
+  if (typeof val === 'string') {
+    const v = val.trim();
+    if (!v || v.toLowerCase() === 'not specified' || v.toLowerCase() === 'none') return [];
+    return v.split(',').map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('fileTab').style.display = tab === 'file' ? 'block' : 'none';
+  document.getElementById('textTab').style.display = tab === 'text' ? 'block' : 'none';
+}
+
+
+
+function handleFile(input) {
+  currentFile = input.files[0];
+  if (!currentFile) return;
+  const el = document.getElementById('fileName');
+  el.style.display = 'flex';
+  el.innerHTML = `✓ ${currentFile.name} (${(currentFile.size/1024).toFixed(1)} KB)`;
+  estimateCost();
+}
+
+function estimateCost() {
+  // gpt-4o-mini pricing (configured in backend .env)
+  const pricing = { input: 0.00015, output: 0.00060 };
+  const baseTokens = currentFile ? Math.round(currentFile.size / 4) : 1000;
+  const estCost = ((baseTokens * pricing.input / 1000) + (500 * pricing.output / 1000)).toFixed(5);
+
+  document.getElementById('costEstCard').style.display = 'block';
+  document.getElementById('costEstContent').innerHTML = `
+    <div style="display:flex;gap:10px;align-items:center;">
+      <div style="flex:1;">
+        <div class="meta-key">Estimated Cost</div>
+        <div style="font-family:'DM Mono',monospace;font-size:22px;color:var(--green);">~$${estCost}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="meta-key">Model</div>
+        <div style="font-size:13px;color:var(--accent);">gpt-4o-mini</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text-dim);margin-top:8px;">Actual cost varies with document length</div>
+  `;
+}
+
+
+// ── Drag and drop ──────────────────────────────────────────────────────────
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) { document.getElementById('fileInput').files = e.dataTransfer.files; handleFile({files:[f]}); }
+});
+
+// ── Main analyze function ──────────────────────────────────────────────────
+async function analyze() {
+  if (activeTab === 'file' && !currentFile) { alert('Please upload a file'); return; }
+  if (activeTab === 'text' && !document.getElementById('rfpText').value.trim()) { alert('Please paste RFP text'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btn.innerHTML = '<span class="spinner"></span><span>Analyzing...</span>';
+
+  showLoadingState();
+  setPipelineStep(1);
+
+  try {
+    const formData = new FormData();
+    
+    if (activeTab === 'file' && currentFile) {
+      formData.append('file', currentFile);
+    } else {
+      formData.append('text_content', document.getElementById('rfpText').value.trim());
+    }
+
+    updateStep(2);
+    const response = await fetch(`${API_BASE}/api/summarize`, { method: 'POST', body: formData });
+    updateStep(3);
+
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || 'API error');
+    
+    updateStep(4);
+    summaryData = result;
+
+    await new Promise(r => setTimeout(r, 300));
+
+    renderResults(result, null);
+    setPipelineStep(2);
+
+    // Scroll right panel to top
+    document.getElementById('resultsPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    const kbContainer = document.getElementById(`kbStandaloneCard_${result.rfp_id}`);
+    if (kbContainer) {
+      await runKBMatcher(result.rfp_id, kbContainer);
+    }
+
+  } catch (err) {
+    renderError(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.innerHTML = '<span>Analyze RFP Document</span>';
+  }
+}
+
+function showLoadingState() {
+  const panel = document.getElementById('resultsPanel');
+  panel.innerHTML = `
+    <div class="card">
+      <div class="card-title">Processing</div>
+      <div class="progress-steps" id="progressSteps">
+        <div class="step active" id="step1"><div class="step-icon">1</div>Extracting document text</div>
+        <div class="step" id="step2"><div class="step-icon">2</div>Sending to LLM via LangChain</div>
+        <div class="step" id="step3"><div class="step-icon">3</div>Parsing structured output</div>
+        <div class="step" id="step4"><div class="step-icon">4</div>Rendering analysis</div>
+      </div>
+    </div>`;
+  setTimeout(() => updateStep(1), 100);
+}
+
+let currentStep = 0;
+function updateStep(n) {
+  for (let i = 1; i < n; i++) {
+    const s = document.getElementById(`step${i}`);
+    if (s) { s.classList.remove('active'); s.classList.add('done'); s.querySelector('.step-icon').textContent = '✓'; }
+  }
+  const s = document.getElementById(`step${n}`);
+  if (s) s.classList.add('active');
+  currentStep = n;
+}
+
+// ── Render Results ─────────────────────────────────────────────────────────
+
+// ── Executive Summary Dashboard ────────────────────────────────────────────────
+
+function buildExecSummary(s, scoreResult) {
+  const po  = s.project_overview    || {};
+  const ct  = s.commercial_terms    || {};
+  const vq  = s.vendor_qualifications || {};
+  const ec  = s.evaluation_criteria  || [];
+  const rf  = toArr(s.red_flags_risks);
+  const wt  = toArr(s.win_themes);
+  const kd  = toArr(s.key_dates);
+  const score = scoreResult?.score || scoreResult;
+
+  // Derive deadline from key_dates
+  const deadlineEntry = kd.find(d =>
+    (d.milestone || '').toLowerCase().includes('submission') ||
+    (d.milestone || '').toLowerCase().includes('bid') ||
+    (d.milestone || '').toLowerCase().includes('last date')
+  );
+  const deadline = deadlineEntry?.date || ct.contract_duration || 'Not specified';
+
+  // Derive recommendation from score if available
+  const rec         = score?.recommendation || null;
+  const overallScore = score?.overall_score  || null;
+  const recClass    = rec === 'BID' ? 'bid' : rec === 'REVIEW' ? 'review' : rec === 'NO_BID' ? 'nobid' : null;
+  const recIcon     = rec === 'BID' ? '✅' : rec === 'REVIEW' ? '⚠️' : rec === 'NO_BID' ? '❌' : '⏳';
+  const recLabel    = rec || 'Pending Score';
+
+  // Stat pills
+  const stats = [
+    { label: 'Client',       value: po.issuing_organization || 'Not specified',   cls: 'blue'   },
+    { label: 'Project Type', value: po.project_type         || 'Not specified',   cls: ''       },
+    { label: 'Deadline',     value: deadline,                                      cls: 'amber'  },
+    { label: 'Duration',     value: ct.contract_duration    || po.project_duration || 'Not specified', cls: '' },
+    { label: 'Budget',       value: ct.budget_range         || 'Not specified',   cls: 'green'  },
+    { label: 'Contract',     value: ct.contract_type        || 'Not specified',   cls: ''       },
+  ];
+  if (overallScore !== null) {
+    stats.push({ label: 'Bid Score', value: `${overallScore} / 100`, cls: overallScore >= 60 ? 'green' : overallScore >= 35 ? 'amber' : 'red' });
+  }
+
+  // Build HTML
+  let html = `<div class="exec-summary-wrap">`;
+
+  // Narrative
+  if (s.executive_summary) {
+    html += `<div class="exec-narrative">${s.executive_summary}</div>`;
+  }
+
+  // Stat pills
+  html += `<div class="exec-stats">`;
+  stats.forEach(st => {
+    html += `
+      <div class="exec-stat">
+        <span class="exec-stat-label">${st.label}</span>
+        <span class="exec-stat-value ${st.cls}">${st.value}</span>
+      </div>`;
+  });
+  html += `</div>`;
+
+  // Two-column: Win Themes vs Red Flags
+  if (wt.length || rf.length) {
+    html += `<div class="exec-assessment">`;
+
+    if (wt.length) {
+      html += `
+        <div class="exec-assessment-box">
+          <div class="exec-assessment-title">✦ Win Themes</div>
+          <ul>
+            ${wt.slice(0, 4).map(t => `<li data-icon="✓">${t}</li>`).join('')}
+          </ul>
+        </div>`;
+    }
+
+    if (rf.length) {
+      html += `
+        <div class="exec-assessment-box">
+          <div class="exec-assessment-title">⚠ Red Flags & Risks</div>
+          <ul>
+            ${rf.slice(0, 4).map(r => `<li data-icon="⚠">${r}</li>`).join('')}
+          </ul>
+        </div>`;
+    }
+
+    html += `</div>`;
+  }
+
+  // Mandatory certifications row
+  const certs = toArr(vq.certifications_required);
+  if (certs.length) {
+    html += `
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">
+          Required Certifications
+        </span>
+        ${certs.map(c => `
+          <span style="font-size:11px;padding:3px 10px;border-radius:20px;
+            background:var(--purple-soft);color:var(--purple);
+            border:1px solid rgba(168,85,247,0.25);">${c}</span>`).join('')}
+      </div>`;
+  }
+
+  // Recommendation banner (only if scored)
+  if (recClass) {
+    const signal = score?.signals || {};
+    const topRisk = score?.top_risks?.[0] || rf[0] || '';
+    const topWin  = score?.top_reasons_to_bid?.[0] || wt[0] || '';
+    html += `
+      <div class="exec-recommendation ${recClass}">
+        <span class="exec-rec-icon">${recIcon}</span>
+        <div style="flex:1;">
+          <div class="exec-rec-label">AI Recommendation</div>
+          <div class="exec-rec-value">${recLabel} — ${overallScore}/100</div>
+          ${score?.recommended_action
+            ? `<div class="exec-rec-rationale">${score.recommended_action}</div>`
+            : ''}
+        </div>
+        ${topRisk ? `
+        <div style="text-align:right;max-width:200px;">
+          <div class="exec-rec-label">Top Risk</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${topRisk}</div>
+        </div>` : ''}
+      </div>`;
+  }
+
+  html += `</div>`;
+  return html;
+}
+
+function renderResults(result, scoreResult) {
+  const { summary: s, metadata: m } = result;
+  const panel = document.getElementById('resultsPanel');
+  currentRfpId = result.rfp_id;
+  
+  panel.innerHTML = '';
+
+  // ── Flow Banner ──────────────────────────────────────────────────────────
+  const flowBanner = document.createElement('div');
+  flowBanner.id = `flowBanner_${result.rfp_id}`;
+  flowBanner.className = 'flow-banner';
+  flowBanner.innerHTML = `
+    <div class="flow-node done"   id="fn1_${result.rfp_id}"><div class="flow-icon">📄</div>Upload</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node done"   id="fn2_${result.rfp_id}"><div class="flow-icon">🧠</div>Summarizer</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node active" id="fn3_${result.rfp_id}"><div class="flow-icon">🔍</div>KB Matcher</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node"        id="fn4_${result.rfp_id}"><div class="flow-icon">✅</div>Approve</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node"        id="fn5_${result.rfp_id}"><div class="flow-icon">📊</div>Scorer</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node"        id="fn6_${result.rfp_id}"><div class="flow-icon">🎯</div>BID</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node"        id="fn7_${result.rfp_id}"><div class="flow-icon">💰</div>Pricing</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node"        id="fn8_${result.rfp_id}"><div class="flow-icon">📝</div>Proposal</div>
+  `;
+  panel.appendChild(flowBanner);
+
+  // Helper: advance flow banner node
+  window[`_advanceFlow_${result.rfp_id}`] = function(activeIdx) {
+    for (let i = 1; i <= 8; i++) {
+      const node = document.getElementById(`fn${i}_${result.rfp_id}`);
+      if (!node) continue;
+      node.classList.remove('done', 'active');
+      if (i < activeIdx)  node.classList.add('done');
+      if (i === activeIdx) node.classList.add('active');
+    }
+  };
+
+  // Telemetry bar
+  panel.appendChild(buildTelemetry(m));
+
+  // Executive Summary
+  if (s.executive_summary) {
+    panel.appendChild(buildCard([
+      `<div class="section-header s-blue">Executive Summary</div>`,
+      `<div class="exec-summary">${s.executive_summary}</div>`
+    ]));
+  }
+
+  // Project Overview
+  if (s.project_overview) {
+    const po = s.project_overview;
+    panel.appendChild(buildCard([
+      `<div class="section-header s-blue">Project Overview</div>`,
+      `<div class="meta-grid">
+        ${metaItem('Title', po.title)}
+        ${metaItem('Organization', po.issuing_organization)}
+        ${metaItem('Type', po.project_type)}
+        ${metaItem('Description', po.brief_description)}
+      </div>`
+    ]));
+  }
+
+  // Key Dates
+  if (toArr(s.key_dates).length) {
+    const rows = s.key_dates.map(d => `
+      <tr>
+        <td>${d.milestone || '-'}</td>
+        <td class="date-val">${d.date || 'TBD'}</td>
+        <td style="color:var(--text-muted);font-size:12px;">${d.notes || ''}</td>
+      </tr>`).join('');
+    panel.appendChild(buildCard([
+      `<div class="section-header s-amber">📅 Key Dates & Milestones</div>`,
+      `<table class="dates-table">
+        <thead><tr><th>Milestone</th><th>Date</th><th>Notes</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`
+    ]));
+  }
+
+  // Scope of Work
+  if (s.scope_of_work) {
+    const sw = s.scope_of_work;
+    panel.appendChild(buildCard([
+      `<div class="section-header s-green">🎯 Scope of Work</div>`,
+      `<div class="two-col">
+        <div class="sub-card">
+          <div class="sub-card-title">Primary Objectives</div>
+          <ul class="item-list check">${(sw.primary_objectives||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+        </div>
+        <div class="sub-card">
+          <div class="sub-card-title">Deliverables</div>
+          <ul class="item-list">${(sw.deliverables||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+        </div>
+      </div>`,
+      toArr(sw.out_of_scope).length ? `<div style="margin-top:12px;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Out of Scope</div><div class="pill-list">${toArr(sw.out_of_scope).map(i=>`<span class="pill red">${i}</span>`).join('')}</div></div>` : ''
+    ]));
+  }
+
+  // Technical Requirements
+  if (s.technical_requirements) {
+    const tr = s.technical_requirements;
+    panel.appendChild(buildCard([
+      `<div class="section-header s-blue">⚙️ Technical Requirements</div>`,
+      `<div class="two-col">
+        <div class="sub-card">
+          <div class="sub-card-title">Mandatory</div>
+          <ul class="item-list danger">${(tr.mandatory||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+        </div>
+        <div class="sub-card">
+          <div class="sub-card-title">Preferred</div>
+          <ul class="item-list">${(tr.preferred||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+        </div>
+      </div>`,
+      toArr(tr.technology_stack).length ? `<div style="margin-top:12px;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Technology Stack</div><div class="pill-list">${toArr(tr.technology_stack).map(i=>`<span class="pill accent">${i}</span>`).join('')}</div></div>` : ''
+    ]));
+  }
+
+  // Evaluation Criteria
+  if (s.evaluation_criteria?.length) {
+    const criteria = s.evaluation_criteria;
+    const bars = criteria.map(c => {
+      const pct = parseFloat(c.weight) || 20;
+      return `<div class="eval-item">
+        <div class="eval-top"><span class="eval-name">${c.criterion}</span><span class="eval-weight">${c.weight}</span></div>
+        <div class="eval-bar"><div class="eval-fill" style="width:${Math.min(pct,100)}%"></div></div>
+        ${c.description ? `<div class="eval-desc">${c.description}</div>` : ''}
+      </div>`;
+    }).join('');
+    panel.appendChild(buildCard([
+      `<div class="section-header s-purple">📊 Evaluation Criteria</div>`,
+      `<div class="eval-bar-row">${bars}</div>`
+    ]));
+  }
+
+  // Vendor Qualifications
+  if (s.vendor_qualifications) {
+    const vq = s.vendor_qualifications;
+    panel.appendChild(buildCard([
+      `<div class="section-header s-amber">🏢 Vendor Qualifications</div>`,
+      `<div class="two-col">
+        <div class="sub-card">
+          <div class="sub-card-title">Mandatory Criteria</div>
+          <ul class="item-list danger">${(vq.mandatory_criteria||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+        </div>
+        <div class="sub-card">
+          <div class="sub-card-title">Preferred Criteria</div>
+          <ul class="item-list check">${(vq.preferred_criteria||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+        </div>
+      </div>`,
+      toArr(vq.certifications_required).length ? `<div style="margin-top:12px;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Certifications Required</div><div class="pill-list">${toArr(vq.certifications_required).map(i=>`<span class="pill amber">${i}</span>`).join('')}</div></div>` : ''
+    ]));
+  }
+
+  // Commercial Terms
+  if (s.commercial_terms) {
+    const ct = s.commercial_terms;
+    panel.appendChild(buildCard([
+      `<div class="section-header s-green">💰 Commercial Terms</div>`,
+      `<div class="meta-grid">
+        ${metaItem('Budget Range', ct.budget_range)}
+        ${metaItem('Contract Type', ct.contract_type)}
+        ${metaItem('Duration', ct.contract_duration)}
+        ${metaItem('Payment Terms', ct.payment_terms)}
+      </div>`
+    ]));
+  }
+
+  // Submission Requirements
+  if (s.submission_requirements) {
+    const sr = s.submission_requirements;
+    panel.appendChild(buildCard([
+      `<div class="section-header s-blue">📬 Submission Requirements</div>`,
+      `<div class="meta-grid" style="margin-bottom:12px;">
+        ${metaItem('Format', sr.format)}
+        ${metaItem('Page Limit', sr.page_limit)}
+        ${metaItem('Method', sr.submission_method)}
+      </div>`,
+      toArr(sr.required_sections).length ? `<div class="sub-card-title" style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Required Sections</div><div class="pill-list">${toArr(sr.required_sections).map((i,n)=>`<span class="pill"><span style="color:var(--accent);margin-right:4px;">${n+1}.</span>${i}</span>`).join('')}</div>` : ''
+    ]));
+  }
+
+  // Win Themes & Key Questions
+  const hasWin = toArr(s.win_themes).length;
+  const hasQ = toArr(s.key_questions_for_vendor).length;
+  if (hasWin || hasQ) {
+    panel.appendChild(buildCard([
+      `<div class="section-header s-purple">💡 Vendor Strategy</div>`,
+      `<div class="two-col">
+        ${hasWin ? `<div class="sub-card"><div class="sub-card-title">Win Themes</div><ul class="item-list idea">${toArr(s.win_themes).map(i=>`<li>${i}</li>`).join('')}</ul></div>` : ''}
+        ${hasQ ? `<div class="sub-card"><div class="sub-card-title">Key Questions to Address</div><ul class="item-list">${toArr(s.key_questions_for_vendor).map(i=>`<li>${i}</li>`).join('')}</ul></div>` : ''}
+      </div>`
+    ]));
+  }
+
+  // Red Flags
+  if (toArr(s.red_flags_risks).length) {
+    panel.appendChild(buildCard([
+      `<div class="section-header s-red">🚨 Red Flags & Risks</div>`,
+      `<ul class="item-list warn">${toArr(s.red_flags_risks).map(i=>`<li>${i}</li>`).join('')}</ul>`
+    ]));
+  }
+
+  // Export
+  panel.appendChild(buildCard([
+    `<div class="card-title">Export</div>`,
+    `<div class="export-row">
+      <button class="export-btn" onclick="exportJSON()">⬇ JSON</button>
+      <button class="export-btn" onclick="exportMarkdown()">⬇ Markdown</button>
+      <button class="export-btn" onclick="copyToClipboard()">📋 Copy</button>
+    </div>`
+  ]));
+
+  // Clarification Questions — auto-generated after analysis
+  const clarifyCard = buildCard([`<div class="card-title">❓ Clarification Questions</div>`,
+    `<div id="clarifyContent_${result.rfp_id}">
+      <div style="color:var(--text-muted);font-size:13px;">Scanning for gaps...</div>
+    </div>`]);
+  panel.appendChild(clarifyCard);
+  loadClarificationQuestions(result.rfp_id);
+
+  if (scoreResult?.score) panel.appendChild(buildGate1Panel(scoreResult.score, result.rfp_id));
+
+  // ── Pipeline placeholders — appended in order, filled as each stage completes ──
+
+  const kbCard = document.createElement('div');
+  kbCard.id = `kbStandaloneCard_${result.rfp_id}`;
+  kbCard.innerHTML = `
+    <div class="card" style="opacity:0.5;">
+      <div class="card-title">🔍 KB Matcher</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:8px 0;color:var(--text-muted);font-size:13px;">
+        <div class="spinner" style="border-color:rgba(74,108,247,0.3);border-top-color:var(--accent);"></div>
+        Searching knowledge base...
+      </div>
+    </div>`;
+  panel.appendChild(kbCard);
+
+  const scorerCard = document.createElement('div');
+  scorerCard.id = `scorerStandaloneCard_${result.rfp_id}`;
+  scorerCard.innerHTML = `
+    <div class="card" style="opacity:0.4;border-style:dashed;">
+      <div class="card-title" style="color:var(--text-dim);">📊 Bid Decision Analysis</div>
+      <div style="font-size:13px;color:var(--text-dim);">Waiting for KB approval (Gate 2)...</div>
+    </div>`;
+  panel.appendChild(scorerCard);
+
+  const pricingCard = document.createElement('div');
+  pricingCard.id = `pricingCard_${result.rfp_id}`;
+  pricingCard.innerHTML = `
+    <div class="card" style="opacity:0.4;border-style:dashed;">
+      <div class="card-title" style="color:var(--text-dim);">💰 Pricing Estimator</div>
+      <div style="font-size:13px;color:var(--text-dim);">Waiting for BID decision (Gate 1)...</div>
+    </div>`;
+  panel.appendChild(pricingCard);
+
+  // Step 5: Proposal Generator
+  const proposalCard = document.createElement('div');
+  proposalCard.id = `proposalCard_${result.rfp_id}`;
+  panel.appendChild(proposalCard);
+  buildProposalCard(result.rfp_id, proposalCard);
+}
+
+function buildTelemetry(m) {
+  // Reset totals for this RFP and seed with analyser data
+  _resetPipelineTotals();
+  _addPipelineStage('Analyser', m);
+
+  const div = document.createElement('div');
+  div.className = 'telemetry';
+  div.id = 'globalTelemetryBar';
+  const cost = m.cost?.usd ?? 0;
+  const costColor = cost < 0.01 ? 'green' : cost < 0.05 ? 'amber' : 'red';
+  div.innerHTML = `
+    <div class="tele-item">
+      <div class="tele-label">Model</div>
+      <div class="tele-val blue">${m.model_used}</div>
+    </div>
+    <div class="tele-divider"></div>
+    <div class="tele-item">
+      <div class="tele-label">Total Input</div>
+      <div class="tele-val" id="tele_input">${(m.cost?.input_tokens ?? 0).toLocaleString()}</div>
+    </div>
+    <div class="tele-item">
+      <div class="tele-label">Total Output</div>
+      <div class="tele-val" id="tele_output">${(m.cost?.output_tokens ?? 0).toLocaleString()}</div>
+    </div>
+    <div class="tele-item">
+      <div class="tele-label">Total Tokens</div>
+      <div class="tele-val" id="tele_total">${((m.cost?.input_tokens ?? 0) + (m.cost?.output_tokens ?? 0)).toLocaleString()}</div>
+    </div>
+    <div class="tele-divider"></div>
+    <div class="tele-item">
+      <div class="tele-label">LLM Calls</div>
+      <div class="tele-val" id="tele_calls">${m.llm_calls ?? 3}</div>
+    </div>
+    <div class="tele-item">
+      <div class="tele-label">Total Cost</div>
+      <div class="tele-val ${costColor}" id="tele_cost">$${cost.toFixed(5)}</div>
+    </div>
+    <div class="tele-item">
+      <div class="tele-label">Time</div>
+      <div class="tele-val">${m.processing_time_seconds}s</div>
+    </div>
+    ${m.langsmith_tracing ? `<div class="langsmith-badge"><span class="dot"></span>LangSmith Active</div>` : ''}
+  `;
+  return div;
+}
+
+function buildCard(parts) {
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.innerHTML = parts.filter(Boolean).join('');
+  return div;
+}
+
+function metaItem(key, val) {
+  return `<div class="meta-item"><div class="meta-key">${key}</div><div class="meta-val">${val||'Not specified'}</div></div>`;
+}
+
+function renderError(msg) {
+  const panel = document.getElementById('resultsPanel');
+  panel.innerHTML = `<div class="error-box"><strong>Error:</strong> ${msg}</div>`;
+}
+
+
+// ── Gate 1 Panel ───────────────────────────────────────────────────────────
+function buildGate1Panel(score, rfpId) {
+  const wrap = document.createElement('div');
+  wrap.className = 'gate1-panel';
+
+  const rec        = score.recommendation || 'REVIEW';
+  const overall    = score.overall_score  || 0;
+  const conf       = score.confidence     || 'LOW';
+  const passed     = score.hard_filter_passed !== false;
+  const failReason = score.hard_filter_failure_reason || null;
+  const ringClass  = overall >= 60 ? 'green' : overall >= 35 ? 'amber' : 'red';
+  const C          = 2 * Math.PI * 34;
+  const offset     = C * (1 - overall / 100);
+
+  const SIG_LABELS = {
+    technical_fit: 'Technical Fit', qualification_match: 'Qualification Match',
+    budget_realism: 'Budget Realism', sector_experience: 'Sector Experience',
+    evaluation_alignment: 'Evaluation Alignment', competition_level: 'Competition Level',
+    red_flag_severity: 'Red Flag Severity', strategic_value: 'Strategic Value',
+  };
+  const sigColor = p => p >= 0.7 ? 'var(--green)' : p >= 0.4 ? 'var(--amber)' : 'var(--red)';
+  const signals  = score.signals || {};
+  const sigHTML  = Object.entries(SIG_LABELS).map(([key, label]) => {
+    const sig = signals[key] || {};
+    const s = sig.score || 0, mx = sig.max_score || 1, p = s / mx;
+    return `<div class="sig-item" title="${sig.reasoning || ''}">
+      <div class="sig-top">
+        <span class="sig-name">${label}</span>
+        <span class="sig-val" style="color:${sigColor(p)}">${s}<span style="color:var(--text-dim)">/${mx}</span></span>
+      </div>
+      <div class="sig-track"><div class="sig-fill" style="width:${Math.round(p*100)}%;background:${sigColor(p)};"></div></div>
+    </div>`;
+  }).join('');
+
+  const reasons = toArr(score.top_reasons_to_bid);
+  const risks   = toArr(score.top_risks);
+
+  wrap.innerHTML = `
+    <div class="gate1-divider"><span>⚑ Gate 1 — Bid Decision</span></div>
+    <div class="gate1-body">
+      <div class="gate1-verdict">
+        <div class="score-ring-wrap">
+          <svg viewBox="0 0 80 80" width="80" height="80">
+            <circle class="score-ring-bg"  cx="40" cy="40" r="34"/>
+            <circle class="score-ring-fill ${ringClass}" cx="40" cy="40" r="34"
+              stroke-dasharray="${C}" stroke-dashoffset="${C}" id="scoreRing_${rfpId}"/>
+          </svg>
+          <div class="score-ring-number ${ringClass}">${overall}</div>
+        </div>
+        <div class="verdict-label ${rec}">${rec.replace('_',' ')}</div>
+        <div class="verdict-conf">Confidence: ${conf}</div>
+        ${!passed && failReason ? `<div class="hard-fail">✕ ${failReason}</div>` : ''}
+      </div>
+      <div class="gate1-signals">
+        <div class="gate1-section-label">Signal Breakdown</div>
+        <div class="sig-grid">${sigHTML}</div>
+      </div>
+      <div class="gate1-right">
+        ${(reasons.length || risks.length) ? `
+        <div class="gate1-section-label">Summary</div>
+        <div class="rr-row">
+          ${reasons.length ? `<div class="rr-col"><div class="rr-title green">For</div><ul class="rr-list">${reasons.map(r=>`<li class="green">✓ ${r}</li>`).join('')}</ul></div>` : ''}
+          ${risks.length   ? `<div class="rr-col"><div class="rr-title red">Against</div><ul class="rr-list">${risks.map(r=>`<li class="red">⚠ ${r}</li>`).join('')}</ul></div>` : ''}
+        </div>` : ''}
+        ${score.recommended_action ? `
+        <div class="gate1-section-label" style="margin-top:14px;">Recommended Action</div>
+        <div class="rec-action">${score.recommended_action}</div>` : ''}
+        <div id="gate1Block_${rfpId}">
+          <div class="gate1-section-label" style="margin-top:14px;">Your Decision</div>
+          <textarea class="reason-input" id="decisionReason_${rfpId}"
+            placeholder="Optional note (e.g. 'Low budget but strategic client')..."></textarea>
+          <div class="gate-row" style="margin-top:10px;">
+            <button class="gate-btn bid"   onclick="recordDecision('${rfpId}','BID')">✓  BID</button>
+            <button class="gate-btn nobid" onclick="recordDecision('${rfpId}','NO_BID')">✕  NO BID</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      const el = document.getElementById(`scoreRing_${rfpId}`);
+      if (el) el.style.strokeDashoffset = offset;
+    }, 120);
+  });
+
+  return wrap;
+}
+
+// ── Gate 1 Decision Recording ───────────────────────────────────────────────
+
+
+
+
+
+
+//     const pricingWrap = document.createElement("div");
+
+
+//     container.appendChild(pricingWrap);
+
+//     document
+
+
+
+
+
+//     const pricingWrap = document.createElement("div");
+
+
+//     container.appendChild(pricingWrap);
+
+//     document
+
+
+
+// async function recordDecision(rfpId, decision) {
+//   const reason = document.getElementById(`decisionReason_${rfpId}`)?.value.trim() || '';
+//   const block  = document.getElementById(`gate1Block_${rfpId}`);
+
+//   // Disable buttons immediately
+//   block?.querySelectorAll('.gate-btn').forEach(b => b.disabled = true);
+
+//   try {
+//     const resp = await fetch(`${API_BASE}/api/decision/${rfpId}`, {
+//       method: 'POST',
+//       headers: { 'Content-Type': 'application/json' },
+//       body: JSON.stringify({ decision, reason }),
+//     });
+//     const data = await resp.json();
+//     if (!resp.ok) throw new Error(data.detail || 'Failed to record decision');
+
+//     // Show decision banner inside the gate block
+//     if (block) {
+//       const isBid = decision === 'BID';
+//       block.innerHTML = `
+//         <div class="decision-banner ${isBid ? 'bid' : 'nobid'}">
+//           <span style="font-size:18px;">${isBid ? '✓' : '✕'}</span>
+//           <div>
+//             <div style="font-weight:600;">${isBid ? 'Bid Decision Recorded' : 'No-Bid Decision Recorded'}</div>
+//             ${reason ? `<div style="font-size:11px;opacity:0.8;margin-top:2px;">${reason}</div>` : ''}
+//             <div style="font-size:11px;opacity:0.6;margin-top:4px;font-family:'DM Mono',monospace;">
+//               ${isBid ? 'Running Pricing Estimator below ↓' : 'RFP archived — no further action needed'}
+//             </div>
+//           </div>
+//         </div>`;
+
+//       if (isBid) {
+//         window[`_gate1_${rfpId}`] = true;
+//         unlockProposalGenerator(rfpId);
+//         setPipelineStep(6);
+//         window[`_advanceFlow_${rfpId}`]?.(7);
+
+//         const pricingCard = document.getElementById(`pricingCard_${rfpId}`);
+//         if (pricingCard) {
+//           setTimeout(async () => {
+//             await runPricingEstimator(rfpId, pricingCard);
+//             pricingCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+//           }, 400);
+//         }
+//       }
+//     }
+//   } catch (err) {
+//     block?.querySelectorAll('.gate-btn').forEach(b => b.disabled = false);
+//     alert(`Could not record decision: ${err.message}`);
+//   }
+// }
+
+ 
+/* ── recordDecision() — replace existing version ────────────────────────── */
+// Handles Gate 1 BID/NO_BID from the score panel.
+// On NO_BID: shows friendly message, collapses downstream sections.
+// On BID: unchanged from original.
+ 
+async function recordDecision(rfpId, decision) {
+  const reason = document.getElementById(`decisionReason_${rfpId}`)?.value.trim() || '';
+  const block  = document.getElementById(`gate1Block_${rfpId}`);
+ 
+  block?.querySelectorAll('.gate-btn').forEach(b => b.disabled = true);
+ 
+  try {
+    const resp = await fetch(`${API_BASE}/api/decision/${rfpId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision, reason }),
+    });
+ 
+    // Friendly handling for the "no score yet" error
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      const msg = err.detail || '';
+ 
+      if (msg.toLowerCase().includes('no score') || msg.toLowerCase().includes('run post /api/score')) {
+        // Re-enable buttons and show a human-readable explanation
+        block?.querySelectorAll('.gate-btn').forEach(b => b.disabled = false);
+        if (block) {
+          const notice = block.querySelector('.decision-error-notice') || document.createElement('div');
+          notice.className  = 'decision-error-notice';
+          notice.style.cssText = `
+            margin-top: 10px; padding: 10px 14px; border-radius: 8px;
+            background: var(--amber-soft); color: var(--amber);
+            border: 1px solid rgba(245,158,11,0.3);
+            font-size: 12px; line-height: 1.6;
+          `;
+          notice.innerHTML = `
+            <strong>The bid score hasn't been calculated yet.</strong><br>
+            The system needs to analyse this RFP before you can record a decision.
+            This usually happens automatically — please wait a moment and try again.
+            If the score panel above appears blank, try refreshing the page.
+          `;
+          if (!block.querySelector('.decision-error-notice')) {
+            block.appendChild(notice);
+          }
+        }
+        return;
+      }
+ 
+      throw new Error(msg || 'Failed to record decision');
+    }
+ 
+    const isBid = decision === 'BID';
+ 
+    if (block) {
+      block.innerHTML = `
+        <div class="decision-banner ${isBid ? 'bid' : 'nobid'}">
+          <span style="font-size:18px;">${isBid ? '✓' : '✕'}</span>
+          <div>
+            <div style="font-weight:600;">
+              ${isBid ? 'Bid decision recorded' : 'No-bid decision recorded'}
+            </div>
+            ${reason ? `<div style="font-size:11px;opacity:0.8;margin-top:2px;">${reason}</div>` : ''}
+            <div style="font-size:11px;opacity:0.6;margin-top:4px;font-family:'DM Mono',monospace;">
+              ${isBid
+                ? 'Running pricing estimator below ↓'
+                : 'Pipeline closed — no further action needed'}
+            </div>
+          </div>
+        </div>`;
+    }
+ 
+    if (isBid) {
+      window[`_gate1_${rfpId}`] = true;
+      unlockProposalGenerator(rfpId);
+      setPipelineStep(6);
+      window[`_advanceFlow_${rfpId}`]?.(7);
+ 
+      const pricingCard = document.getElementById(`pricingCard_${rfpId}`);
+      if (pricingCard) {
+        setTimeout(async () => {
+          await runPricingEstimator(rfpId, pricingCard);
+          pricingCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 400);
+      }
+    } else {
+      // NO_BID from Gate 1 — collapse everything below the score panel
+      collapseDownstreamSections(
+        rfpId,
+        reason || 'The team decided not to bid on this RFP after reviewing the bid score.'
+      );
+    }
+ 
+  } catch (err) {
+    block?.querySelectorAll('.gate-btn').forEach(b => b.disabled = false);
+    alert(`Could not record decision: ${err.message}`);
+  }
+}
+// ── Gate 2 — KB Chat + Approval ───────────────────────────────────────────────
+
+
+
+
+
+//   return wrap;
+
+function buildKBGate2(rfpId, initialMatches) {
+  const wrap = document.createElement('div');
+  // State held in closure
+  let currentMatches = [...initialMatches];
+  let chatHistory    = [];
+  let approved       = false;
+
+  // ── Chat section ──
+  const chatWrap = document.createElement('div');
+  chatWrap.className = 'gate-chat-wrap';
+  chatWrap.innerHTML = `
+    <div class="gate-chat-label">💬 Refine these references (Gate 2)</div>
+    <div class="gate-chat-history" id="kbChatHistory_${rfpId}"></div>
+    <div class="gate-chat-input-row">
+      <input class="gate-chat-input" id="kbChatInput_${rfpId}"
+        placeholder='e.g. "remove project 3" or "highlight the Finacle work in project 1"'
+        onkeydown="if(event.key==='Enter') sendKBChat('${rfpId}')"/>
+      <button class="gate-chat-send" id="kbChatSend_${rfpId}"
+        onclick="sendKBChat('${rfpId}')">Send</button>
+    </div>`;
+  wrap.appendChild(chatWrap);
+
+  // ── Approve bar ──
+  const actionBar = document.createElement('div');
+  actionBar.className = 'gate-action-bar';
+  actionBar.innerHTML = `
+    <button class="gate-approve-btn" id="kbApproveBtn_${rfpId}"
+      onclick="approveKBRefs('${rfpId}')">
+      ✓ Approve References
+    </button>
+    <span class="gate-status" id="kbGateStatus_${rfpId}">
+      Review the matches above and refine via chat if needed
+    </span>`;
+  wrap.appendChild(actionBar);
+
+  // ── NEW: Scorer placeholder (hidden until approve) ──
+  const scorerWrap = document.createElement('div');
+  scorerWrap.id = `kbScorerWrap_${rfpId}`;
+  scorerWrap.style.display = "none";
+  wrap.appendChild(scorerWrap);
+
+  // Store state globally so sendKBChat can access it
+  window[`_kbState_${rfpId}`] = {
+    getCurrentMatches: () => currentMatches,
+    setMatches: (m) => {
+      currentMatches = m;
+      const list = document.getElementById(`kbMatchList_${rfpId}`);
+      if (list) {
+        list.innerHTML = '';
+        m.filter(x => x.included !== false)
+         .forEach((match, idx) => list.appendChild(buildMatchCard(match, idx)));
+      }
+    },
+    getHistory: () => chatHistory,
+    addHistory: (role, msg) => chatHistory.push({ role, content: msg }),
+    isApproved: () => approved,
+    setApproved: (v) => { approved = v; }
+  };
+
+  return wrap;
+}
+
+
+async function sendKBChat(rfpId) {
+  const input   = document.getElementById(`kbChatInput_${rfpId}`);
+  const sendBtn = document.getElementById(`kbChatSend_${rfpId}`);
+  const history = document.getElementById(`kbChatHistory_${rfpId}`);
+  const state   = window[`_kbState_${rfpId}`];
+
+  if (!input || !state || state.isApproved()) return;
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  // Show human message
+  input.value = '';
+  sendBtn.disabled = true;
+  addChatBubble(history, 'human', msg);
+  state.addHistory('human', msg);
+
+  // Typing indicator
+  const typingId = `kbTyping_${rfpId}_${Date.now()}`;
+  history.innerHTML += `<div id="${typingId}" class="gate-chat-msg agent">
+    <div class="gate-chat-bubble" style="opacity:0.5;">Thinking...</div></div>`;
+  history.scrollTop = history.scrollHeight;
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/kb/chat/${rfpId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message:         msg,
+        current_matches: state.getCurrentMatches(),
+        history:         state.getHistory().slice(-6),
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Chat failed');
+
+    // Remove typing indicator
+    document.getElementById(typingId)?.remove();
+
+    // Update matches
+    if (data.updated_matches?.length) {
+      state.setMatches(data.updated_matches);
+    }
+
+    // Show agent reply
+    const reply = data.reply || 'Done.';
+    addChatBubble(history, 'agent', reply);
+    state.addHistory('assistant', reply);
+
+  } catch (err) {
+    document.getElementById(typingId)?.remove();
+    addChatBubble(history, 'agent', `⚠ ${err.message}`);
+  } finally {
+    sendBtn.disabled = false;
+    input.focus();
+    history.scrollTop = history.scrollHeight;
+  }
+}
+
+
+function addChatBubble(container, role, text) {
+  const div = document.createElement('div');
+  div.className = `gate-chat-msg ${role}`;
+  div.innerHTML = `<div class="gate-chat-bubble">${text}</div>`;
+  container.appendChild(div);
+}
+
+
+//   if (!state || state.isApproved()) return;
+
+//     return;
+
+//   btn.disabled = true;
+//   status.textContent = 'Saving approval...';
+
+
+//     // Update UI
+//     state.setApproved(true);
+//     btn.textContent  = '✓ References Approved';
+//     btn.classList.add('approved');
+
+//     // Disable chat
+//     if (input)   input.disabled   = true;
+//     if (sendBtn) sendBtn.disabled = true;
+
+
+//     btn.disabled     = false;
+async function approveKBRefs(rfpId) {
+  const state = window[`_kbState_${rfpId}`];
+  if (!state || state.isApproved()) return;
+
+  const approvedRefs = state.getCurrentMatches().filter(m => m.included !== false);
+  if (!approvedRefs.length) {
+    const status = document.getElementById(`kbGateStatus_${rfpId}`);
+    if (status) status.textContent = '⚠ No references selected — keep at least one.';
+    return;
+  }
+
+  // Disable button immediately to prevent double-clicks
+  const btn    = document.getElementById(`kbApproveBtn_${rfpId}`);
+  const status = document.getElementById(`kbGateStatus_${rfpId}`);
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
+  // ── Call backend to persist Gate 2 approval ───────────────────────────────
+  // Without this the backend fetch_kb_approval(rfp_id) returns None and
+  // POST /api/price/approve returns 400 "Gate 2 not passed".
+  try {
+    const resp = await fetch(`${API_BASE}/api/kb/approve/${rfpId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved_refs: approvedRefs }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'KB approval failed');
+  } catch (err) {
+    // Restore button so user can retry
+    if (btn) { btn.disabled = false; btn.textContent = '✓ Approve References'; }
+    if (status) status.textContent = `⚠ Approval failed: ${err.message}`;
+    return;
+  }
+
+  // ── Backend confirmed — update client state and UI ────────────────────────
+  state.setApproved(true);
+
+  if (btn)    { btn.textContent = '✓ References Approved'; btn.classList.add('approved'); }
+  if (status) status.innerHTML = `<span style="color:var(--green);">Gate 2 passed — ${approvedRefs.length} reference(s) approved</span>`;
+
+  // Disable chat input
+  const chatInput = document.getElementById(`kbChatInput_${rfpId}`);
+  const chatSend  = document.getElementById(`kbChatSend_${rfpId}`);
+  if (chatInput) chatInput.disabled = true;
+  if (chatSend)  chatSend.disabled  = true;
+
+  // Mark Gate 2 passed and advance pipeline
+  window[`_gate2_${rfpId}`] = true;
+  unlockProposalGenerator(rfpId);
+  setPipelineStep(4);
+  window[`_advanceFlow_${rfpId}`]?.(5);
+
+  // Run scorer
+  const scorerCard = document.getElementById(`scorerStandaloneCard_${rfpId}`);
+  if (scorerCard) {
+    runScorerAfterKB(rfpId, scorerCard);
+  }
+}
+
+// ── Gate 3 — Pricing Approval ─────────────────────────────────────────────────
+
+function buildPricingGate3(rfpId, pricingData) {
+  const wrap = document.createElement('div');
+  let currentPricing = JSON.parse(JSON.stringify(pricingData)); // deep copy
+
+  // ── Approve bar ──
+  const actionBar = document.createElement('div');
+  actionBar.className = 'gate-action-bar';
+  actionBar.innerHTML = `
+    <button class="gate-approve-btn" id="pricingApproveBtn_${rfpId}"
+      onclick="approvePricing('${rfpId}')">
+      ✓ Approve Pricing
+    </button>
+    <span class="gate-status" id="pricingGateStatus_${rfpId}">
+      Review the pricing table. Edit rates if needed, then approve.
+    </span>`;
+  wrap.appendChild(actionBar);
+
+  // Store state globally
+  window[`_pricingState_${rfpId}`] = {
+    getPricing: () => currentPricing,
+    setPricing: (p) => { currentPricing = p; }
+  };
+
+  return wrap;
+}
+
+
+async function approvePricing(rfpId) {
+  const btn    = document.getElementById(`pricingApproveBtn_${rfpId}`);
+  const status = document.getElementById(`pricingGateStatus_${rfpId}`);
+  const state  = window[`_pricingState_${rfpId}`];
+  if (!state) return;
+
+  btn.disabled     = true;
+  status.textContent = 'Saving approval...';
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/price/approve/${rfpId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        approved_pricing: state.getPricing(),
+        notes: '',
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Approval failed');
+
+    btn.textContent  = '✓ Pricing Approved';
+    btn.classList.add('approved');
+    status.innerHTML = `<span style="color:var(--green);">Gate 3 passed — Proposal Generator unlocked ↓</span>`;
+    window[`_gate3_${rfpId}`] = true;
+    unlockProposalGenerator(rfpId);
+    setPipelineStep(7);
+    window[`_advanceFlow_${rfpId}`]?.(8);
+
+    // Show approved banner on the pricing card
+    const pricingCard = document.getElementById(`pricingCard_${rfpId}`);
+    if (pricingCard) {
+      const banner = document.createElement('div');
+      banner.className = 'pricing-approved-banner';
+      banner.innerHTML = `
+        <span style="font-size:18px;">🚀</span>
+        <div>
+          <div>Pricing approved — Proposal Generator is now unlocked</div>
+          <div style="font-size:11px;font-weight:400;opacity:0.7;margin-top:2px;">
+            Grand Total: ${data.grand_total} · Gate 3 passed
+          </div>
+        </div>`;
+      pricingCard.appendChild(banner);
+    }
+
+    // Scroll proposal into view
+    setTimeout(() => {
+      const proposalCard = document.getElementById(`proposalCard_${rfpId}`);
+      if (proposalCard) proposalCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 500);
+
+  } catch (err) {
+    btn.disabled     = false;
+    status.textContent = `⚠ ${err.message}`;
+  }
+}
+
+// ── KB Matcher ────────────────────────────────────────────────────────────────
+
+async function runKBMatcher(rfpId, container) {
+  // Show the panel immediately with a loading state
+  container.innerHTML = `
+    <div class="kb-panel">
+      <div class="kb-divider"><span>🔍 KB Matcher — Relevant Past Projects</span></div>
+      <div class="kb-loading">
+        <div class="kb-spinner"></div>
+        Searching knowledge base for relevant past projects...
+      </div>
+    </div>`;
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/kb/match/${rfpId}`, { method: 'POST' });
+    const data = await resp.json();
+
+    if (!resp.ok) throw new Error(data.detail || 'KB Matcher failed');
+    _addPipelineStage('KB Matcher', data.metadata);
+    container.innerHTML = '';
+    container.appendChild(buildKBMatchPanel(data));
+    setPipelineStep(3);
+    container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (currentRfpId) window[`_advanceFlow_${currentRfpId}`]?.(4);
+
+// Run scorer after KB matcher
+//await runScorerAfterKB(data.rfp_id, container);
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="kb-panel">
+        <div class="kb-divider"><span>🔍 KB Matcher — Relevant Past Projects</span></div>
+        <div class="kb-empty">
+          <div class="kb-empty-icon">⚠</div>
+          <div>KB Matcher failed: ${err.message}</div>
+        </div>
+      </div>`;
+  }
+}
+
+async function runScorerAfterKB(rfpId, container) {
+  // Show loading state
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">📊 Bid Decision Analysis</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:16px 0;color:var(--text-muted);font-size:13px;">
+        <div class="spinner" style="border-color:rgba(74,108,247,0.3);border-top-color:var(--accent);"></div>
+        Calculating bid score...
+      </div>
+    </div>
+  `;
+
+  // Scroll into view
+  container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  try {
+    const resp  = await fetch(`${API_BASE}/api/score/${rfpId}`, { method: 'POST' });
+    const score = await resp.json();
+    if (!resp.ok) throw new Error(score.detail);
+
+    _addPipelineStage('Scorer', score.metadata);
+
+    container.innerHTML = '';
+    container.appendChild(buildGate1Panel(score.score, rfpId));
+    container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setPipelineStep(5);
+    window[`_advanceFlow_${rfpId}`]?.(6);
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-title" style="color:var(--red);">⚠ Scorer Failed</div>
+        <div style="font-size:13px;color:var(--text-muted);">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+
+// function buildKBMatchPanel(data) {
+//   const wrap     = document.createElement('div');
+//   wrap.className = 'kb-panel';
+//   const matches  = data.matches  || [];
+//   const isEmpty  = data.kb_empty;
+//   const searched = data.total_searched || 0;
+//   const rfpId    = data.rfp_id;
+
+//   wrap.innerHTML = `<div class="kb-divider"><span>🔍 KB Matcher — Relevant Past Projects</span></div>`;
+//   const body = document.createElement('div');
+//   body.className = 'kb-body';
+
+//   if (isEmpty) {
+//     body.innerHTML = `<div class="kb-empty"><div class="kb-empty-icon">📂</div>
+//       <div class="kb-empty-title">Knowledge Base is Empty</div>
+//       <div class="kb-empty-sub">Upload past project documents to enable matching.</div></div>`;
+//     wrap.appendChild(body);
+//     return wrap;
+//   }
+//   if (!matches.length) {
+//     body.innerHTML = `<div class="kb-empty"><div class="kb-empty-icon">🔎</div>
+//       <div class="kb-empty-title">No Relevant Matches Found</div>
+//       <div class="kb-empty-sub">Add more documents to improve matching.</div></div>`;
+//     wrap.appendChild(body);
+//     return wrap;
+//   }
+
+//   // Meta row
+//   const meta = document.createElement('div');
+//   meta.className = 'kb-meta';
+//   meta.innerHTML = `
+//     <div class="kb-meta-left">${matches.length} relevant project${matches.length > 1 ? 's' : ''} found</div>
+//     <div class="kb-meta-right">${searched} chunks searched</div>`;
+//   body.appendChild(meta);
+
+//   // Match cards — stored in state so chat can update them
+//   const matchList = document.createElement('div');
+//   matchList.id = `kbMatchList_${rfpId}`;
+//   matchList.style.cssText = 'display:flex;flex-direction:column;gap:16px;';
+//   matches.forEach((match, idx) => matchList.appendChild(buildMatchCard(match, idx)));
+//   body.appendChild(matchList);
+//   wrap.appendChild(body);
+
+//   // ── Gate 2: Chat + Approve ───────────────────────────────────────────────
+//   wrap.appendChild(buildKBGate2(rfpId, matches));
+//   return wrap;
+// }
+
+
+
+function buildKBMatchPanel(data) {
+  const wrap     = document.createElement('div');
+  wrap.className = 'kb-panel';
+  const matches  = data.matches  || [];
+  const isEmpty  = data.kb_empty;
+  const searched = data.total_searched || 0;
+  const rfpId    = data.rfp_id;
+ 
+  wrap.innerHTML = `<div class="kb-divider"><span>🔍 KB Matcher — Relevant Past Projects</span></div>`;
+  const body = document.createElement('div');
+  body.className = 'kb-body';
+ 
+  // ── Case 1: No documents ingested at all ─────────────────────────────────
+  if (isEmpty) {
+    body.innerHTML = `
+      <div class="kb-empty">
+        <div class="kb-empty-icon">📂</div>
+        <div class="kb-empty-title">Knowledge Base is Empty</div>
+        <div class="kb-empty-sub">
+          Upload past project documents via the KB Ingest endpoint to enable matching.<br>
+          <span style="color:var(--text-dim);font-size:11px;margin-top:6px;display:block;">
+            You can still proceed — use the button below to skip KB matching.
+          </span>
+        </div>
+        <div style="margin-top:16px;">
+          ${_buildNoMatchDecisionBar(rfpId, 'kb_empty')}
+        </div>
+      </div>`;
+    wrap.appendChild(body);
+    _wireNoMatchDecision(rfpId, wrap);
+    return wrap;
+  }
+ 
+  // ── Case 2: KB has documents but none matched this RFP ───────────────────
+  if (!matches.length) {
+    body.innerHTML = `
+      <div class="kb-empty">
+        <div class="kb-empty-icon">🔎</div>
+        <div class="kb-empty-title">No Relevant Matches Found</div>
+        <div class="kb-empty-sub">
+          The KB was searched (${searched} chunk${searched !== 1 ? 's' : ''} scanned) but
+          no past projects matched this RFP's scope or technology stack.<br><br>
+          This may be a new domain for your company. How would you like to proceed?
+        </div>
+        <div style="margin-top:20px;">
+          ${_buildNoMatchDecisionBar(rfpId, 'no_match')}
+        </div>
+      </div>`;
+    wrap.appendChild(body);
+    _wireNoMatchDecision(rfpId, wrap);
+    return wrap;
+  }
+ 
+  // ── Case 3: Matches found — normal path ──────────────────────────────────
+  const meta = document.createElement('div');
+  meta.className = 'kb-meta';
+  meta.innerHTML = `
+    <div class="kb-meta-left">${matches.length} relevant project${matches.length > 1 ? 's' : ''} found</div>
+    <div class="kb-meta-right">${searched} chunks searched</div>`;
+  body.appendChild(meta);
+ 
+  const matchList = document.createElement('div');
+  matchList.id = `kbMatchList_${rfpId}`;
+  matchList.style.cssText = 'display:flex;flex-direction:column;gap:16px;';
+  matches.forEach((match, idx) => matchList.appendChild(buildMatchCard(match, idx)));
+  body.appendChild(matchList);
+  wrap.appendChild(body);
+ 
+  wrap.appendChild(buildKBGate2(rfpId, matches));
+  return wrap;
+}
+ 
+ 
+// ── No-match decision bar HTML ────────────────────────────────────────────────
+ 
+function _buildNoMatchDecisionBar(rfpId, reason) {
+  return `
+    <div class="kb-no-match-bar" id="kbNoMatchBar_${rfpId}">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.08em;">
+        Your Decision
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button
+          class="kb-proceed-btn"
+          id="kbProceedBtn_${rfpId}"
+          onclick="handleNoMatchProceed('${rfpId}', '${reason}')"
+          style="
+            flex:1; min-width:180px; padding:12px 20px;
+            border-radius:8px; cursor:pointer;
+            background:var(--green-soft); color:var(--green);
+            border:1px solid rgba(34,197,94,0.3);
+            font-size:13px; font-weight:700;
+            font-family:'Inter',sans-serif;
+            transition:all 0.15s;
+          "
+        >
+          ✓ Proceed without references
+        </button>
+        <button
+          class="kb-stop-btn"
+          id="kbStopBtn_${rfpId}"
+          onclick="handleNoMatchStop('${rfpId}')"
+          style="
+            flex:1; min-width:180px; padding:12px 20px;
+            border-radius:8px; cursor:pointer;
+            background:var(--red-soft); color:var(--red);
+            border:1px solid rgba(239,68,68,0.3);
+            font-size:13px; font-weight:700;
+            font-family:'Inter',sans-serif;
+            transition:all 0.15s;
+          "
+        >
+          ✕ Stop — do not bid on this RFP
+        </button>
+      </div>
+      <div
+        id="kbNoMatchStatus_${rfpId}"
+        style="font-size:12px;color:var(--text-muted);margin-top:10px;font-family:'DM Mono',monospace;"
+      ></div>
+    </div>`;
+}
+ 
+ 
+// ── Wire up decision buttons (called after panel is in DOM) ──────────────────
+ 
+function _wireNoMatchDecision(rfpId, panelEl) {
+  // Store panel reference so handlers can update it
+  window[`_kbNoMatchPanel_${rfpId}`] = panelEl;
+}
+ 
+ 
+// ── "Proceed without references" handler ─────────────────────────────────────
+ 
+async function handleNoMatchProceed(rfpId, reason) {
+  const proceedBtn = document.getElementById(`kbProceedBtn_${rfpId}`);
+  const stopBtn    = document.getElementById(`kbStopBtn_${rfpId}`);
+  const status     = document.getElementById(`kbNoMatchStatus_${rfpId}`);
+ 
+  if (proceedBtn) { proceedBtn.disabled = true; proceedBtn.textContent = 'Saving...'; }
+  if (stopBtn)    { stopBtn.disabled    = true; }
+ 
+  try {
+    // Call the backend to record Gate 2 as passed with empty refs.
+    // The backend accepts approved_refs: [] when skip_reason is provided.
+    const resp = await fetch(`${API_BASE}/api/kb/approve/${rfpId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        approved_refs: [],
+        skip_reason: reason === 'kb_empty'
+          ? 'Knowledge base is empty — proceeding without past project references.'
+          : 'No KB matches found — company is pursuing this as a new domain challenge.',
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Approval failed');
+ 
+    // Update UI — show confirmation banner
+    const bar = document.getElementById(`kbNoMatchBar_${rfpId}`);
+    if (bar) {
+      bar.innerHTML = `
+        <div style="
+          display:flex; align-items:center; gap:12px;
+          padding:14px 16px; border-radius:8px;
+          background:var(--green-soft); color:var(--green);
+          border:1px solid rgba(34,197,94,0.25);
+          font-size:13px; font-weight:600;
+        ">
+          <span style="font-size:18px;">✓</span>
+          <div>
+            <div>Proceeding without KB references — Gate 2 passed</div>
+            <div style="font-size:11px;font-weight:400;opacity:0.75;margin-top:3px;">
+              The proposal will note this is a new domain engagement.
+              Scorer is running below ↓
+            </div>
+          </div>
+        </div>`;
+    }
+ 
+    // Mark Gate 2 passed and advance pipeline — same as normal approval
+    window[`_gate2_${rfpId}`] = true;
+    unlockProposalGenerator(rfpId);
+    setPipelineStep(4);
+    window[`_advanceFlow_${rfpId}`]?.(5);
+ 
+    // Run scorer
+    const scorerCard = document.getElementById(`scorerStandaloneCard_${rfpId}`);
+    if (scorerCard) {
+      setTimeout(() => {
+        runScorerAfterKB(rfpId, scorerCard);
+        scorerCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 400);
+    }
+ 
+  } catch (err) {
+    if (proceedBtn) { proceedBtn.disabled = false; proceedBtn.textContent = '✓ Proceed without references'; }
+    if (stopBtn)    { stopBtn.disabled    = false; }
+    if (status)     { status.textContent  = `⚠ ${err.message}`; }
+  }
+}
+ 
+ 
+// ── "Stop — do not bid" handler ──────────────────────────────────────────────
+ 
+// async function handleNoMatchStop(rfpId) {
+//   const proceedBtn = document.getElementById(`kbProceedBtn_${rfpId}`);
+//   const stopBtn    = document.getElementById(`kbStopBtn_${rfpId}`);
+//   const status     = document.getElementById(`kbNoMatchStatus_${rfpId}`);
+ 
+//   if (proceedBtn) { proceedBtn.disabled = true; }
+//   if (stopBtn)    { stopBtn.disabled = true; stopBtn.textContent = 'Recording...'; }
+ 
+//   try {
+//     // Record a NO_BID gate decision (gate=1)
+//     const resp = await fetch(`${API_BASE}/api/decision/${rfpId}`, {
+//       method: 'POST',
+//       headers: { 'Content-Type': 'application/json' },
+//       body: JSON.stringify({
+//         decision: 'NO_BID',
+//         reason: 'No KB matches found and team chose not to pursue this RFP.',
+//       }),
+//     });
+//     const data = await resp.json();
+//     if (!resp.ok) throw new Error(data.detail || 'Decision failed');
+ 
+//     // Update the bar with a final archived banner
+//     const bar = document.getElementById(`kbNoMatchBar_${rfpId}`);
+//     if (bar) {
+//       bar.innerHTML = `
+//         <div style="
+//           display:flex; align-items:center; gap:12px;
+//           padding:14px 16px; border-radius:8px;
+//           background:var(--red-soft); color:var(--red);
+//           border:1px solid rgba(239,68,68,0.25);
+//           font-size:13px; font-weight:600;
+//         ">
+//           <span style="font-size:18px;">✕</span>
+//           <div>
+//             <div>RFP archived — No-bid decision recorded</div>
+//             <div style="font-size:11px;font-weight:400;opacity:0.75;margin-top:3px;">
+//               No further action needed. The pipeline stops here.
+//             </div>
+//           </div>
+//         </div>`;
+//     }
+ 
+//     // Update pipeline to show stopped state
+//     setPipelineStep(3);  // stays at KB step, not advancing
+ 
+//   } catch (err) {
+//     if (proceedBtn) { proceedBtn.disabled = false; }
+//     if (stopBtn)    { stopBtn.disabled = false; stopBtn.textContent = '✕ Stop — do not bid on this RFP'; }
+//     if (status)     { status.textContent = `⚠ ${err.message}`; }
+//   }
+// }
+
+
+async function handleNoMatchStop(rfpId) {
+  const proceedBtn = document.getElementById(`kbProceedBtn_${rfpId}`);
+  const stopBtn    = document.getElementById(`kbStopBtn_${rfpId}`);
+  const status     = document.getElementById(`kbNoMatchStatus_${rfpId}`);
+ 
+  if (proceedBtn) proceedBtn.disabled = true;
+  if (stopBtn)    { stopBtn.disabled = true; stopBtn.textContent = 'Recording decision...'; }
+ 
+  try {
+    const resp = await fetch(`${API_BASE}/api/decision/${rfpId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        decision: 'NO_BID',
+        reason: 'No KB matches found — team chose not to pursue this RFP.',
+        // Signal to the backend that no score exists yet — skip score check
+        skip_score_check: true,
+      }),
+    });
+ 
+    // The backend may return 400 if it still requires a score.
+    // We handle this gracefully — the decision is still recorded client-side
+    // and the UI collapses downstream sections regardless.
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      const msg = err.detail || '';
+ 
+      // Known case: "No score found" — not a real blocker, treat as success
+      if (msg.toLowerCase().includes('no score') || msg.toLowerCase().includes('run post /api/score')) {
+        console.warn('[NO_BID] Score not found — collapsing pipeline anyway.');
+      } else {
+        throw new Error(msg || 'Could not record decision');
+      }
+    }
+ 
+    // Update the decision bar
+    const bar = document.getElementById(`kbNoMatchBar_${rfpId}`);
+    if (bar) {
+      bar.innerHTML = `
+        <div style="
+          display:flex;align-items:center;gap:12px;padding:14px 16px;
+          border-radius:8px;background:var(--red-soft);color:var(--red);
+          border:1px solid rgba(239,68,68,0.25);font-size:13px;font-weight:600;
+        ">
+          <span style="font-size:18px;">✕</span>
+          <div>
+            <div>No-bid recorded — pipeline closed</div>
+            <div style="font-size:11px;font-weight:400;opacity:0.75;margin-top:3px;">
+              Collapsing downstream sections...
+            </div>
+          </div>
+        </div>`;
+    }
+ 
+    // Collapse scorer, pricing, proposal
+    collapseDownstreamSections(
+      rfpId,
+      'No relevant past projects were found in the knowledge base. The team decided not to pursue this RFP.'
+    );
+ 
+  } catch (err) {
+    if (proceedBtn) proceedBtn.disabled = false;
+    if (stopBtn)    { stopBtn.disabled = false; stopBtn.textContent = '✕ Stop — do not bid on this RFP'; }
+    if (status)     status.textContent = `⚠ ${err.message}`;
+  }
+}
+
+
+
+function buildMatchCard(match, idx) {
+  const rank       = match.rank || (idx + 1);
+  const score      = match.relevance_score || 0;
+  const scoreClass = score >= 75 ? 'high' : score >= 50 ? 'medium' : 'low';
+  const rankClass  = ['r1','r2','r3','r4','r5'][Math.min(rank - 1, 4)];
+  const overlaps   = toArr(match.key_overlap);
+
+  const card = document.createElement('div');
+  card.className = 'kb-match';
+
+  // ── Header (always visible) ──
+  const header = document.createElement('div');
+  header.className = 'kb-match-header';
+  header.onclick = () => toggleKBCard(header);
+  header.innerHTML = `
+    <div class="kb-rank ${rankClass}">#${rank}</div>
+    <div class="kb-match-title">
+      <div class="kb-match-name">${match.project_name || 'Unknown Project'}</div>
+      <div class="kb-match-meta">
+        ${match.client ? `<span>${match.client}</span>` : ''}
+        ${match.sector ? `<span style="color:var(--text-dim);"> · ${match.sector}</span>` : ''}
+      </div>
+    </div>
+    <div class="kb-score ${scoreClass}">${score}%</div>
+    <div class="kb-chevron ${idx === 0 ? 'open' : ''}">▼</div>`;
+  card.appendChild(header);
+
+  // ── Expandable body ──
+  const body = document.createElement('div');
+  body.className = `kb-match-body ${idx === 0 ? 'open' : ''}`;
+
+  // Why relevant
+  if (match.why_relevant) {
+    const why = document.createElement('div');
+    why.className = 'kb-why';
+    why.textContent = match.why_relevant;
+    body.appendChild(why);
+  }
+
+  // Key overlap pills
+  if (overlaps.length) {
+    const section = document.createElement('div');
+    section.innerHTML = `
+      <div class="kb-section-label">Key Overlap</div>
+      <div class="kb-overlap-pills">
+        ${overlaps.map(o => `<span class="kb-pill">${o}</span>`).join('')}
+      </div>`;
+    body.appendChild(section);
+  }
+
+  // Relevant excerpt
+  if (match.chunk_text) {
+    const excerpt = document.createElement('div');
+    const text    = match.chunk_text.substring(0, 350);
+    excerpt.innerHTML = `
+      <div class="kb-section-label">Relevant Excerpt</div>
+      <div class="kb-excerpt">${text}${match.chunk_text.length > 350 ? '…' : ''}</div>`;
+    body.appendChild(excerpt);
+  }
+
+  card.appendChild(body);
+  return card;
+}
+
+
+function toggleKBCard(header) {
+  const body    = header.nextElementSibling;
+  const chevron = header.querySelector('.kb-chevron');
+  const isOpen  = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+}
+
+
+// ── Clarification Questions ────────────────────────────────────────────────────
+
+async function loadClarificationQuestions(rfpId) {
+  const container = document.getElementById(`clarifyContent_${rfpId}`);
+  if (!container) return;
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/clarify/${rfpId}`);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Failed to generate questions');
+    container.innerHTML = '';
+    container.appendChild(buildClarifyPanel(data, rfpId));
+  } catch (err) {
+    container.innerHTML = `<div class="error-box">Could not generate questions: ${err.message}</div>`;
+  }
+}
+
+
+function buildClarifyPanel(data, rfpId) {
+  const wrap = document.createElement('div');
+  const questions = data.questions || [];
+  const counts    = data.priority_counts || {};
+
+  if (!questions.length) {
+    wrap.innerHTML = `<div style="color:var(--green);font-size:13px;">
+      ✓ No gaps found — the RFP summary is complete.</div>`;
+    return wrap;
+  }
+
+  // Stats row
+  const stats = document.createElement('div');
+  stats.className = 'clarify-stats';
+  stats.innerHTML = `
+    <div class="clarify-stat high">HIGH <span>${counts.HIGH || 0}</span></div>
+    <div class="clarify-stat medium">MEDIUM <span>${counts.MEDIUM || 0}</span></div>
+    <div class="clarify-stat low">LOW <span>${counts.LOW || 0}</span></div>
+    <div class="clarify-stat" style="margin-left:auto;color:var(--text-dim);">
+      ${questions.length} total gaps
+    </div>`;
+  wrap.appendChild(stats);
+
+  // Question cards
+  const list = document.createElement('div');
+  list.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+
+  questions.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'clarify-question';
+    card.innerHTML = `
+      <div class="clarify-priority ${q.priority}">${q.priority}</div>
+      <div class="clarify-body">
+        <div class="clarify-q">${q.question}</div>
+        <div class="clarify-why">${q.why_important}</div>
+        <span class="clarify-section">→ ${q.proposal_section}</span>
+      </div>`;
+    list.appendChild(card);
+  });
+  wrap.appendChild(list);
+
+  // Export button
+  const exportBtn = document.createElement('button');
+  exportBtn.className = 'clarify-export-btn';
+  exportBtn.innerHTML = '⬇ Export Questions';
+  exportBtn.onclick = () => exportClarifyQuestions(questions, rfpId);
+  wrap.appendChild(exportBtn);
+
+  return wrap;
+}
+
+
+function exportClarifyQuestions(questions, rfpId) {
+  let text = `CLARIFICATION QUESTIONS\n`;
+  text += `Generated: ${new Date().toLocaleDateString()}\n`;
+  text += `Total: ${questions.length} questions\n`;
+  text += `${'='.repeat(60)}\n\n`;
+
+  questions.forEach((q, i) => {
+    text += `${i + 1}. ${q.question}\n`;
+  });
+
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = `clarification_questions_${rfpId.substring(0, 8)}.txt`;
+  a.click();
+}
+
+
+// ── Pricing Estimator ──────────────────────────────────────────────────────────
+
+async function runPricingEstimator(rfpId, container) {
+  // Show loading state immediately
+  container.innerHTML = `
+    <div class="pricing-panel">
+      <div class="pricing-divider"><span>💰 Pricing Estimator</span></div>
+      <div class="pricing-loading">
+        <div class="pricing-spinner"></div>
+        Running pricing agent — extracting roles and applying rate card...
+      </div>
+    </div>`;
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/price/${rfpId}`, { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Pricing Estimator failed');
+
+    _addPipelineStage('Pricing', data.metadata);
+    container.innerHTML = '';
+
+    // ── No staffing / pricing data in this RFP ──────────────────────────────
+    if (data.no_pricing_data) {
+      container.appendChild(buildNoPricingPanel(data.reason));
+
+      // Pricing is unavailable but we still unlock Gate 3 path so
+      // the proposal can still proceed — mark gate1 pricing as skipped.
+      window[`_gate1_pricing_skipped_${rfpId}`] = true;
+
+      // Auto-approve pricing gate (no pricing to approve) so proposal unlocks
+      _autoskipPricingGate(rfpId);
+      return;
+    }
+
+    // ── Normal path: render full pricing table ──────────────────────────────
+    container.appendChild(buildPricingPanel(data.pricing, data.metadata, rfpId));
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="pricing-panel">
+        <div class="pricing-divider"><span>💰 Pricing Estimator</span></div>
+        <div class="pricing-loading" style="color:var(--red);">
+          ⚠ ${err.message}
+        </div>
+      </div>`;
+  }
+}
+
+
+// ── No-pricing-data panel ────────────────────────────────────────────────────
+function buildNoPricingPanel(reason) {
+  const wrap = document.createElement('div');
+  wrap.className = 'pricing-panel';
+  wrap.innerHTML = `
+    <div class="pricing-divider"><span>💰 Pricing Estimator</span></div>
+    <div class="pricing-no-data">
+      <div class="pricing-no-data-icon">📋</div>
+      <div class="pricing-no-data-title">No Staffing Requirements Found</div>
+      <div class="pricing-no-data-reason">${reason || 'This RFP does not appear to contain explicit resource or staffing requirements.'}</div>
+      <div class="pricing-no-data-hint">
+        This can happen when the RFP is for goods, a framework agreement, or a
+        consultancy engagement without a fixed team structure. You can still
+        generate the proposal — pricing will need to be added manually.
+      </div>
+      <div class="pricing-approved-banner" style="margin-top:16px;border-radius:8px;">
+        <span style="font-size:18px;">ℹ️</span>
+        <div>
+          <div>Pricing step skipped — Proposal Generator unlocked</div>
+          <div style="font-size:11px;font-weight:400;opacity:0.7;margin-top:2px;">
+            Add pricing details manually to the proposal if required
+          </div>
+        </div>
+      </div>
+    </div>`;
+  return wrap;
+}
+
+
+// ── Auto-skip pricing gate when no pricing data exists ───────────────────────
+// Marks gate3 as passed without requiring manual approval so the user
+// can still proceed to the proposal generator.
+function _autoskipPricingGate(rfpId) {
+  window[`_gate3_${rfpId}`] = true;
+  unlockProposalGenerator(rfpId);
+  setPipelineStep(7);
+  window[`_advanceFlow_${rfpId}`]?.(8);
+
+  setTimeout(() => {
+    const proposalCard = document.getElementById(`proposalCard_${rfpId}`);
+    if (proposalCard) proposalCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 500);
+}
+
+
+function buildPricingPanel(pricing, meta, rfpId) {
+  const wrap = document.createElement('div');
+  wrap.className = 'pricing-panel';
+
+  // Deep copy so edits don't mutate original
+  let currentPricing = JSON.parse(JSON.stringify(pricing));
+
+  const render = (p) => {
+    const summary   = p.summary    || {};
+    const formatted = p.formatted  || {};
+    const lineItems = p.line_items || [];
+    const notes     = p.pricing_notes || p.scope_notes || '';
+
+    // Clear and rebuild body
+    const existing = wrap.querySelector('.pricing-body');
+    if (existing) existing.remove();
+    const body = document.createElement('div');
+    body.className = 'pricing-body';
+
+    // ── Hero ──
+    const hero = document.createElement('div');
+    hero.className = 'pricing-hero';
+    hero.innerHTML = `
+      <div>
+        <div class="pricing-hero-label">Grand Total (incl. GST)</div>
+        <div class="pricing-hero-value" id="pricingHeroTotal_${rfpId}">
+          ${formatted.grand_total || fmtINR(summary.grand_total_inr)}
+        </div>
+        <div class="pricing-hero-sub" id="pricingHeroCrore_${rfpId}">
+          ${formatted.crore_value || ''}
+        </div>
+      </div>
+      <div class="pricing-hero-right">
+        <div class="pricing-hero-label">Monthly Rate</div>
+        <div style="font-size:16px;font-weight:700;color:var(--text);font-family:'DM Mono',monospace;"
+             id="pricingHeroMonthly_${rfpId}">
+          ${formatted.monthly_rate || fmtINR(summary.monthly_rate_inr)}
+        </div>
+        <div class="pricing-hero-sub">
+          ${summary.total_resources || '?'} resources ·
+          ${summary.billing_months  || '?'} months ·
+          ${summary.total_person_months || '?'} person-months
+        </div>
+      </div>`;
+    body.appendChild(hero);
+
+    // ── Editable Line Items Table ──
+    if (lineItems.length) {
+      const tableWrap = document.createElement('div');
+
+      // Edit hint
+      const hint = document.createElement('div');
+      hint.style.cssText = 'font-size:11px;color:var(--text-dim);margin-bottom:8px;font-family:"DM Mono",monospace;';
+      hint.textContent = '✏ Click any Rate/Month or Resource Count to edit — then hit Recalculate';
+      tableWrap.appendChild(hint);
+
+      const table = document.createElement('table');
+      table.className = 'pricing-table';
+      table.id = `pricingTable_${rfpId}`;
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Resources</th>
+            <th>Months</th>
+            <th>Person-Months</th>
+            <th>Rate / Month ✏</th>
+            <th>Base Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${lineItems.map((item, idx) => `
+            <tr data-idx="${idx}">
+              <td class="pricing-role">${item.role_label || item.role_key || '—'}</td>
+              <td>
+                <input type="number" class="pricing-edit-count"
+                  data-idx="${idx}" value="${item.resource_count}"
+                  style="width:60px;text-align:center;"
+                  title="Edit resource count"/>
+              </td>
+              <td>${item.months}</td>
+              <td class="pricing-pm-cell" data-idx="${idx}">${item.person_months}</td>
+              <td>
+                <input type="number" class="pricing-edit-rate"
+                  data-idx="${idx}" value="${item.rate_per_month_inr}"
+                  style="width:110px;"
+                  title="Edit rate per month"/>
+              </td>
+              <td class="pricing-base-cell" data-idx="${idx}">
+                ${fmtINR(item.base_cost_inr)}
+              </td>
+            </tr>`).join('')}
+        </tbody>`;
+      tableWrap.appendChild(table);
+
+      // Recalculate controls row
+      const controlRow = document.createElement('div');
+      controlRow.style.cssText = 'display:flex;align-items:center;gap:16px;margin-top:12px;flex-wrap:wrap;';
+      controlRow.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;">
+          <span style="color:var(--text-muted);">Margin %</span>
+          <input type="number" id="editMargin_${rfpId}" value="${summary.margin_percent || 22}"
+            style="width:55px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;
+                   background:var(--surface2);color:var(--text);font-size:13px;text-align:center;"/>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;">
+          <span style="color:var(--text-muted);">Contingency %</span>
+          <input type="number" id="editContingency_${rfpId}" value="${summary.contingency_percent || 5}"
+            style="width:55px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;
+                   background:var(--surface2);color:var(--text);font-size:13px;text-align:center;"/>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;">
+          <span style="color:var(--text-muted);">Discount %</span>
+          <input type="number" id="editDiscount_${rfpId}" value="0" min="0" max="50"
+            style="width:55px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;
+                   background:var(--surface2);color:var(--text);font-size:13px;text-align:center;"
+            placeholder="0"/>
+        </div>
+        <button class="pricing-recalc-btn" onclick="recalculatePricing('${rfpId}')">
+          ↻ Recalculate
+        </button>`;
+      tableWrap.appendChild(controlRow);
+      body.appendChild(tableWrap);
+    }
+
+    // ── Summary Breakdown ──
+    const sumWrap = document.createElement('div');
+    sumWrap.className = 'pricing-summary';
+    sumWrap.id = `pricingSummary_${rfpId}`;
+    sumWrap.innerHTML = buildSummaryHTML(summary, formatted);
+    body.appendChild(sumWrap);
+
+    // ── Notes ──
+    if (notes) {
+      const notesEl = document.createElement('div');
+      notesEl.className = 'pricing-notes';
+      notesEl.textContent = notes;
+      body.appendChild(notesEl);
+    }
+
+    // ── Meta ──
+    if (meta) {
+      const metaEl = document.createElement('div');
+      metaEl.style.cssText = 'font-size:11px;color:var(--text-dim);font-family:DM Mono,monospace;';
+      metaEl.textContent = `${meta.llm_calls} LLM calls · ${meta.processing_time_seconds}s · $${meta.cost?.usd?.toFixed(4) || '0.00'}`;
+      body.appendChild(metaEl);
+    }
+
+    // Insert body before gate3 section
+    const gate3 = wrap.querySelector('.gate-action-bar');
+    if (gate3) {
+      wrap.insertBefore(body, gate3.parentElement || gate3);
+    } else {
+      wrap.appendChild(body);
+    }
+  };
+
+  // ── Header ──
+  wrap.innerHTML = `<div class="pricing-divider"><span>💰 Pricing Estimator</span></div>`;
+
+  // Initial render
+  render(currentPricing);
+
+  // Gate 3
+  if (rfpId) {
+    const gate3wrap = buildPricingGate3(rfpId, currentPricing);
+    wrap.appendChild(gate3wrap);
+  }
+
+  // Store state
+  window[`_pricingState_${rfpId}`] = {
+    getPricing:  () => currentPricing,
+    setPricing:  (p) => { currentPricing = p; render(p); },
+    rerender:    () => render(currentPricing),
+  };
+
+  return wrap;
+}
+
+
+function buildSummaryHTML(summary, formatted) {
+  return `
+    <div class="pricing-sum-row">
+      <span class="pricing-sum-label">Base Cost (all resources)</span>
+      <span class="pricing-sum-value" id="sumBase">${fmtINR(summary.total_base_cost_inr)}</span>
+    </div>
+    <div class="pricing-sum-row">
+      <span class="pricing-sum-label">Margin (${summary.margin_percent || 0}%)</span>
+      <span class="pricing-sum-value" id="sumMargin">+ ${fmtINR(summary.margin_amount_inr)}</span>
+    </div>
+    <div class="pricing-sum-row">
+      <span class="pricing-sum-label">Contingency (${summary.contingency_percent || 0}%)</span>
+      <span class="pricing-sum-value" id="sumContingency">+ ${fmtINR(summary.contingency_amount_inr)}</span>
+    </div>
+    ${(summary.discount_amount_inr || 0) > 0 ? `
+    <div class="pricing-sum-row">
+      <span class="pricing-sum-label" style="color:var(--green);">Discount (${summary.discount_percent || 0}%)</span>
+      <span class="pricing-sum-value" style="color:var(--green);">− ${fmtINR(summary.discount_amount_inr)}</span>
+    </div>` : ''}
+    <div class="pricing-sum-row">
+      <span class="pricing-sum-label">Pre-GST Total</span>
+      <span class="pricing-sum-value" id="sumPreGST">${formatted.pre_gst_total || fmtINR(summary.pre_gst_total_inr)}</span>
+    </div>
+    <div class="pricing-sum-row">
+      <span class="pricing-sum-label">GST (${summary.gst_percent || 18}%)</span>
+      <span class="pricing-sum-value" id="sumGST">+ ${fmtINR(summary.gst_amount_inr)}</span>
+    </div>
+    <div class="pricing-sum-row total">
+      <span class="pricing-sum-label">Grand Total (incl. GST)</span>
+      <span class="pricing-sum-value" id="sumGrandTotal">${formatted.grand_total || fmtINR(summary.grand_total_inr)}</span>
+    </div>`;
+}
+
+
+function recalculatePricing(rfpId) {
+  const state = window[`_pricingState_${rfpId}`];
+  if (!state) return;
+
+  const current = state.getPricing();
+  const lineItems = [...(current.line_items || [])];
+
+  // Read edited rates and counts from inputs
+  document.querySelectorAll(`.pricing-edit-rate[data-idx]`).forEach(input => {
+    const idx = parseInt(input.dataset.idx);
+    if (lineItems[idx]) {
+      lineItems[idx].rate_per_month_inr = parseInt(input.value) || lineItems[idx].rate_per_month_inr;
+    }
+  });
+  document.querySelectorAll(`.pricing-edit-count[data-idx]`).forEach(input => {
+    const idx = parseInt(input.dataset.idx);
+    if (lineItems[idx]) {
+      lineItems[idx].resource_count = parseInt(input.value) || lineItems[idx].resource_count;
+    }
+  });
+
+  // Recalculate person_months and base_cost per line
+  lineItems.forEach(item => {
+    item.person_months  = item.resource_count * item.months;
+    item.base_cost_inr  = item.resource_count * item.months * item.rate_per_month_inr;
+  });
+
+  // Read adjusted percentages
+  const marginPct      = parseFloat(document.getElementById(`editMargin_${rfpId}`)?.value      || current.summary?.margin_percent      || 22);
+  const contingencyPct = parseFloat(document.getElementById(`editContingency_${rfpId}`)?.value || current.summary?.contingency_percent || 5);
+  const discountPct    = parseFloat(document.getElementById(`editDiscount_${rfpId}`)?.value    || 0);
+  const gstPct         = current.summary?.gst_percent || 18;
+  const billingMonths  = current.summary?.billing_months || 27;
+
+  // Recalculate totals
+  const totalBase       = lineItems.reduce((s, i) => s + i.base_cost_inr, 0);
+  const marginAmt       = Math.round(totalBase * marginPct / 100);
+  const subtotal        = totalBase + marginAmt;
+  const contingencyAmt  = Math.round(subtotal * contingencyPct / 100);
+  const preDiscountTotal = subtotal + contingencyAmt;
+  const discountAmt     = Math.round(preDiscountTotal * discountPct / 100);
+  const preGSTTotal     = preDiscountTotal - discountAmt;
+  const gstAmt          = Math.round(preGSTTotal * gstPct / 100);
+  const grandTotal      = preGSTTotal + gstAmt;
+  const monthlyRate     = Math.round(preGSTTotal / billingMonths);
+
+  // Build updated pricing object
+  const updatedPricing = {
+    ...current,
+    line_items: lineItems,
+    summary: {
+      ...current.summary,
+      total_base_cost_inr:    totalBase,
+      margin_percent:         marginPct,
+      margin_amount_inr:      marginAmt,
+      subtotal_inr:           subtotal,
+      contingency_percent:    contingencyPct,
+      contingency_amount_inr: contingencyAmt,
+      discount_percent:       discountPct,
+      discount_amount_inr:    discountAmt,
+      pre_gst_total_inr:      preGSTTotal,
+      gst_percent:            gstPct,
+      gst_amount_inr:         gstAmt,
+      grand_total_inr:        grandTotal,
+      monthly_rate_inr:       monthlyRate,
+      total_person_months:    lineItems.reduce((s,i) => s + i.person_months, 0),
+      total_resources:        lineItems.reduce((s,i) => s + i.resource_count, 0),
+    },
+    formatted: {
+      grand_total:   fmtINR(grandTotal),
+      monthly_rate:  fmtINR(monthlyRate) + ' per month',
+      pre_gst_total: fmtINR(preGSTTotal),
+      crore_value:   'Rs.' + (grandTotal / 10000000).toFixed(2) + ' Crores',
+    }
+  };
+
+  // Update state (re-renders hero + summary)
+  state.setPricing(updatedPricing);
+
+  if (window[`_pricingState_${rfpId}`]) {
+    window[`_pricingState_${rfpId}`].getPricing = () => updatedPricing;
+  }
+}
+
+
+function fmtINR(amount) {
+  if (!amount && amount !== 0) return '—';
+  const num = parseInt(amount);
+  if (isNaN(num)) return '—';
+  // Indian number format: last 3 digits, then groups of 2
+  const s = num.toString();
+  if (s.length <= 3) return `Rs.${s}`;
+  const last3 = s.slice(-3);
+  const rest  = s.slice(0, -3);
+  const formatted = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  return `Rs.${formatted},${last3}`;
+}
+
+
+/* ── collapseDownstreamSections() ────────────────────────────────────────── */
+ 
+function collapseDownstreamSections(rfpId, reason) {
+  // IDs of the three sections that must disappear after a NO_BID
+  const sectionIds = [
+    `scorerStandaloneCard_${rfpId}`,
+    `pricingCard_${rfpId}`,
+    `proposalCard_${rfpId}`,
+  ];
+ 
+  // Fade and remove each section
+  sectionIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.transition = 'opacity 0.4s ease, max-height 0.5s ease';
+    el.style.overflow   = 'hidden';
+    el.style.opacity    = '0';
+    setTimeout(() => {
+      el.style.maxHeight = '0';
+      el.style.margin    = '0';
+      el.style.padding   = '0';
+    }, 400);
+    setTimeout(() => el.remove(), 900);
+  });
+ 
+  // Insert a single archived banner after the KB panel
+  setTimeout(() => {
+    const kbCard = document.getElementById(`kbStandaloneCard_${rfpId}`);
+    if (!kbCard) return;
+ 
+    const banner = document.createElement('div');
+    banner.className = 'rfp-archived-banner';
+    banner.innerHTML = `
+      <div class="rfp-archived-icon">🗄</div>
+      <div>
+        <div class="rfp-archived-title">RFP Archived — No-Bid Decision Recorded</div>
+        <div class="rfp-archived-sub">
+          ${reason || 'This RFP has been closed. No further action is required.'}
+          <br><br>
+          <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim);">
+            Bid scoring, pricing estimation, and proposal generation have been disabled for this RFP.
+          </span>
+        </div>
+      </div>`;
+ 
+    // Insert right after the KB card
+    kbCard.insertAdjacentElement('afterend', banner);
+    banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 500);
+ 
+  // Update pipeline tracker
+  setPipelineStep(3);
+  window[`_advanceFlow_${rfpId}`]?.(3);
+}
+ 
+
+
+
+// ── Proposal Generator ─────────────────────────────────────────────────────────
+
+function buildProposalCard(rfpId, container) {
+  container.innerHTML = `
+    <div class="proposal-panel">
+      <div class="proposal-divider"><span>📄 Proposal Generator</span></div>
+      <div class="proposal-body">
+        <div class="proposal-prereq" id="proposalPrereq_${rfpId}">
+          <div class="proposal-prereq-item unmet" id="prereq1_${rfpId}">
+            ○ Gate 1 — BID decision required
+          </div>
+          <div class="proposal-prereq-item unmet" id="prereq2_${rfpId}">
+            ○ Gate 2 — KB references must be approved
+          </div>
+          <div class="proposal-prereq-item unmet" id="prereq3_${rfpId}">
+            ○ Gate 3 — Pricing must be approved
+          </div>
+        </div>
+        <button class="proposal-generate-btn" id="proposalGenBtn_${rfpId}"
+          onclick="generateProposal('${rfpId}')" disabled>
+          ✦ Generate Proposal
+        </button>
+      </div>
+      <div id="proposalOutput_${rfpId}"></div>
+    </div>`;
+}
+
+
+function unlockProposalGenerator(rfpId) {
+  // and unlock the button when all 3 are passed
+  const btn = document.getElementById(`proposalGenBtn_${rfpId}`);
+  if (!btn) return;
+
+  // Check which gates are passed via state
+  const gate1Passed = window[`_gate1_${rfpId}`] === true;
+  const gate2Passed = window[`_gate2_${rfpId}`] === true;
+  const gate3Passed = window[`_gate3_${rfpId}`] === true;
+
+  const p1 = document.getElementById(`prereq1_${rfpId}`);
+  const p2 = document.getElementById(`prereq2_${rfpId}`);
+  const p3 = document.getElementById(`prereq3_${rfpId}`);
+
+  if (p1) {
+    p1.className = `proposal-prereq-item ${gate1Passed ? 'met' : 'unmet'}`;
+    p1.textContent = `${gate1Passed ? '✓' : '○'} Gate 1 — BID decision`;
+  }
+  if (p2) {
+    p2.className = `proposal-prereq-item ${gate2Passed ? 'met' : 'unmet'}`;
+    p2.textContent = `${gate2Passed ? '✓' : '○'} Gate 2 — KB references approved`;
+  }
+  if (p3) {
+    p3.className = `proposal-prereq-item ${gate3Passed ? 'met' : 'unmet'}`;
+    p3.textContent = `${gate3Passed ? '✓' : '○'} Gate 3 — Pricing approved`;
+  }
+
+  if (gate1Passed && gate2Passed && gate3Passed) {
+    btn.disabled = false;
+  }
+}
+
+
+async function generateProposal(rfpId) {
+  const btn    = document.getElementById(`proposalGenBtn_${rfpId}`);
+  const output = document.getElementById(`proposalOutput_${rfpId}`);
+  if (!btn || !output) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating — this takes ~30 seconds...';
+
+  output.innerHTML = `
+    <div class="proposal-loading">
+      <div class="proposal-loading-spinner"></div>
+      <div class="proposal-loading-label">Generating your proposal...</div>
+      <div class="proposal-loading-sub">
+        6 sections · 6 LLM calls · writing ~1,500 words
+      </div>
+    </div>`;
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/proposal/${rfpId}`, { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Proposal generation failed');
+    _addPipelineStage('Proposal', data.metadata);
+    output.innerHTML = '';
+    output.appendChild(buildProposalOutput(data, rfpId));
+
+    btn.textContent = '✓ Proposal Generated';
+    btn.style.cssText = 'background: var(--green-soft); color: var(--green); border: 1px solid rgba(34,197,94,0.3);';
+
+  } catch (err) {
+    output.innerHTML = `
+      <div style="padding:20px;color:var(--red);font-size:13px;">
+        ⚠ ${err.message}
+      </div>`;
+    btn.disabled    = false;
+    btn.textContent = '✦ Generate Proposal';
+  }
+}
+
+
+function buildProposalOutput(data, rfpId) {
+  const wrap    = document.createElement('div');
+  const sections = data.proposal?.sections || [];
+  const meta    = data.metadata || {};
+
+  // Store sections in state so Redo can access them
+  window[`_proposalSections_${rfpId}`] = sections.map(s => ({...s}));
+
+  // Section cards
+  sections.forEach((sec, idx) => {
+    wrap.appendChild(buildProposalSection(sec, idx, rfpId));
+  });
+
+  // Export + regenerate bar
+  const exportBar = document.createElement('div');
+  exportBar.className = 'proposal-export-bar';
+  exportBar.innerHTML = `
+    <button class="proposal-export-btn" onclick="exportProposalDocx('${rfpId}')">
+      ⬇ Export .docx
+    </button>
+    <button class="proposal-export-btn"
+      onclick="copyProposalToClipboard(window['_proposalSections_${rfpId}'])">
+      📋 Copy All
+    </button>
+    <button class="proposal-regenerate-all-btn"
+      onclick="regenerateAllSections('${rfpId}')">
+      ↻ Regenerate All
+    </button>
+    <div class="proposal-meta">
+      ${meta.llm_calls || 6} calls ·
+      ${meta.processing_time_seconds || '?'}s ·
+      $${meta.cost?.usd?.toFixed(4) || '?'}
+    </div>`;
+  wrap.appendChild(exportBar);
+  return wrap;
+}
+
+
+function buildProposalSection(sec, idx, rfpId) {
+  const div = document.createElement('div');
+  div.className = 'proposal-section';
+  div.id = `proposalSec_${rfpId}_${sec.section_number}`;
+
+  const wordCount = sec.content.split(/\s+/).length;
+
+  div.innerHTML = `
+    <div class="proposal-section-header" onclick="toggleProposalSection(this)">
+      <div class="proposal-section-num">${sec.section_number}</div>
+      <div class="proposal-section-title">${sec.title}</div>
+      <div class="proposal-section-words" id="secWords_${rfpId}_${sec.section_number}">
+        ${wordCount} words
+      </div>
+      <div class="proposal-section-actions" onclick="event.stopPropagation()">
+        <button class="proposal-action-btn edit"
+          onclick="toggleProposalEdit('${rfpId}', ${sec.section_number})">
+          ✏ Edit
+        </button>
+        <button class="proposal-action-btn redo"
+          id="redoBtn_${rfpId}_${sec.section_number}"
+          onclick="redoProposalSection('${rfpId}', ${sec.section_number})">
+          ↻ Redo
+        </button>
+      </div>
+      <div class="proposal-section-chevron ${idx === 0 ? 'open' : ''}">▼</div>
+    </div>
+
+    <div class="proposal-section-body ${idx === 0 ? 'open' : ''}">
+      <div class="proposal-section-content"
+           id="secContent_${rfpId}_${sec.section_number}">${sec.content}</div>
+    </div>
+
+    <div class="proposal-edit-area" id="editArea_${rfpId}_${sec.section_number}">
+      <textarea class="proposal-edit-textarea"
+        id="editTA_${rfpId}_${sec.section_number}">${sec.content}</textarea>
+      <div class="proposal-edit-actions">
+        <button class="proposal-save-btn"
+          onclick="saveProposalEdit('${rfpId}', ${sec.section_number})">
+          Save Changes
+        </button>
+        <button class="proposal-cancel-btn"
+          onclick="cancelProposalEdit('${rfpId}', ${sec.section_number})">
+          Cancel
+        </button>
+      </div>
+    </div>`;
+
+  return div;
+}
+
+
+function toggleProposalSection(header) {
+  const body    = header.nextElementSibling;
+  const chevron = header.querySelector('.proposal-section-chevron');
+  const isOpen  = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+}
+
+
+function toggleProposalEdit(rfpId, secNum) {
+  const editArea = document.getElementById(`editArea_${rfpId}_${secNum}`);
+  const ta       = document.getElementById(`editTA_${rfpId}_${secNum}`);
+  const isOpen   = editArea.classList.contains('open');
+
+  if (!isOpen) {
+    // Sync textarea with current content before opening
+    const current = document.getElementById(`secContent_${rfpId}_${secNum}`)?.textContent || '';
+    if (ta) ta.value = current;
+  }
+
+  editArea.classList.toggle('open', !isOpen);
+}
+
+
+function saveProposalEdit(rfpId, secNum) {
+  const ta      = document.getElementById(`editTA_${rfpId}_${secNum}`);
+  const content = document.getElementById(`secContent_${rfpId}_${secNum}`);
+  const words   = document.getElementById(`secWords_${rfpId}_${secNum}`);
+  const editArea = document.getElementById(`editArea_${rfpId}_${secNum}`);
+
+  if (!ta || !content) return;
+
+  const newText  = ta.value.trim();
+  content.textContent = newText;
+
+  // Update word count
+  if (words) words.textContent = newText.split(/\s+/).length + ' words';
+
+  // Update stored sections state
+  const sections = window[`_proposalSections_${rfpId}`];
+  if (sections) {
+    const sec = sections.find(s => s.section_number === secNum);
+    if (sec) sec.content = newText;
+  }
+
+  // Close edit area
+  editArea.classList.remove('open');
+}
+
+
+function cancelProposalEdit(rfpId, secNum) {
+  const editArea = document.getElementById(`editArea_${rfpId}_${secNum}`);
+  editArea.classList.remove('open');
+}
+
+
+async function redoProposalSection(rfpId, secNum) {
+  const btn = document.getElementById(`redoBtn_${rfpId}_${secNum}`);
+  if (!btn) return;
+
+  btn.disabled   = true;
+  btn.innerHTML  = `<span class="proposal-redo-spinner"></span> Rewriting...`;
+
+  try {
+    // Call a single-section regenerate endpoint
+    const resp = await fetch(`${API_BASE}/api/proposal/${rfpId}/section/${secNum}`, {
+      method: 'POST'
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Redo failed');
+
+    const newContent = data.content;
+    const contentEl  = document.getElementById(`secContent_${rfpId}_${secNum}`);
+    const wordsEl    = document.getElementById(`secWords_${rfpId}_${secNum}`);
+    const taEl       = document.getElementById(`editTA_${rfpId}_${secNum}`);
+
+    if (contentEl) contentEl.textContent = newContent;
+    if (wordsEl)   wordsEl.textContent   = newContent.split(/\s+/).length + ' words';
+    if (taEl)      taEl.value            = newContent;
+
+    // Update stored state
+    const sections = window[`_proposalSections_${rfpId}`];
+    if (sections) {
+      const sec = sections.find(s => s.section_number === secNum);
+      if (sec) sec.content = newContent;
+    }
+
+    _addPipelineStage(`Redo S${secNum}`, data.metadata);
+
+  } catch (err) {
+    alert(`Redo failed: ${err.message}`);
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = '↻ Redo';
+  }
+}
+
+
+async function regenerateAllSections(rfpId) {
+  if (!confirm('Regenerate all 6 sections? This will overwrite your current draft.')) return;
+
+  const btn = document.querySelector(`#proposalCard_${rfpId} .proposal-regenerate-all-btn`);
+  const output = document.getElementById(`proposalOutput_${rfpId}`);
+  if (!btn || !output) return;
+
+  btn.disabled    = true;
+  btn.textContent = '⏳ Regenerating...';
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/proposal/${rfpId}`, { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Regeneration failed');
+
+    _addPipelineStage('Proposal (Redo)', data.metadata);
+    output.innerHTML = '';
+    output.appendChild(buildProposalOutput(data, rfpId));
+
+  } catch (err) {
+    alert(`Regeneration failed: ${err.message}`);
+    btn.disabled    = false;
+    btn.textContent = '↻ Regenerate All';
+  }
+}
+
+
+
+
+async function exportProposalDocx(rfpId) {
+  // Call backend export endpoint — returns a .docx file
+  try {
+    const resp = await fetch(`${API_BASE}/api/proposal/${rfpId}/export`);
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || 'Export failed');
+    }
+    const blob     = await resp.blob();
+    const url      = URL.createObjectURL(blob);
+    const a        = document.createElement('a');
+    a.href         = url;
+    a.download     = `proposal_${rfpId.substring(0, 8)}.docx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert(`Export failed: ${err.message}`);
+  }
+}
+
+
+function copyProposalToClipboard(sections) {
+  let text = '';
+  sections.forEach(sec => {
+    text += `${sec.section_number}. ${sec.title}\n\n${sec.content}\n\n`;
+  });
+  navigator.clipboard.writeText(text).then(() => {
+    alert('Proposal copied to clipboard!');
+  });
+}
+
+// ── Export functions ───────────────────────────────────────────────────────
+function exportJSON() {
+  if (!summaryData) return;
+  const blob = new Blob([JSON.stringify(summaryData, null, 2)], {type:'application/json'});
+  downloadBlob(blob, 'rfp-analysis.json');
+}
+
+function exportMarkdown() {
+  if (!summaryData?.summary) return;
+  const s = summaryData.summary;
+  const m = summaryData.metadata;
+  let md = `# RFP Analysis: ${s.project_overview?.title || 'Document'}\n\n`;
+  md += `> ${s.executive_summary}\n\n`;
+  md += `**Model:** ${m.model_used} | **Cost:** $${m.cost?.usd} | **Tokens:** ${(m.cost?.total_tokens ?? (m.cost?.input_tokens ?? 0) + (m.cost?.output_tokens ?? 0))}\n\n---\n\n`;
+  md += `## Project Overview\n- **Organization:** ${s.project_overview?.issuing_organization}\n- **Type:** ${s.project_overview?.project_type}\n\n`;
+  if (s.scope_of_work?.primary_objectives?.length) {
+    md += `## Objectives\n${s.scope_of_work.primary_objectives.map(o=>`- ${o}`).join('\n')}\n\n`;
+  }
+  if (toArr(s.key_dates).length) {
+    md += `## Key Dates\n${s.key_dates.map(d=>`- **${d.milestone}:** ${d.date}`).join('\n')}\n\n`;
+  }
+  if (toArr(s.win_themes).length) md += `## Win Themes\n${s.win_themes.map(t=>`- ${t}`).join('\n')}\n\n`;
+  if (toArr(s.red_flags_risks).length) md += `## Red Flags\n${s.red_flags_risks.map(r=>`- ⚠ ${r}`).join('\n')}\n`;
+  const blob = new Blob([md], {type:'text/markdown'});
+  downloadBlob(blob, 'rfp-analysis.md');
+}
+
+function copyToClipboard() {
+  if (!summaryData) return;
+  navigator.clipboard.writeText(JSON.stringify(summaryData.summary, null, 2))
+    .then(() => alert('Copied to clipboard!'));
+}
+
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+}
+</script>
+</body>
+</html>

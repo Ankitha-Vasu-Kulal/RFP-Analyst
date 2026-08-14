@@ -1,0 +1,11 @@
+{
+    "antigravity.context.exclude": [
+        ".env",
+        ".env.*",
+        "secret-canary.txt",
+        "*.pem",
+        "*.key",
+        "secrets/",
+        "env/"
+    ]
+}

@@ -24,6 +24,26 @@ LANGSMITH_PROJECT: str = os.getenv("LANGSMITH_PROJECT", "rfp-automation")
 # ── Database ──────────────────────────────────────────────────────────────────
 DB_PATH: str = os.getenv("DB_PATH", "rfp_store.db")
 
+# ── Environment ───────────────────────────────────────────────────────────────
+# "development" (default) exposes /docs, /redoc, and the debug router.
+# "production" disables all three — set ENV=production in the deployment env.
+ENV: str = os.getenv("ENV", "development")
+
+# ── API auth ──────────────────────────────────────────────────────────────────
+# Single shared-secret key checked on every /api/* request via the X-API-Key
+# header (see utils/auth.py). Required in production — the app refuses to
+# start with the auth dependency active if this is unset outside dev.
+API_KEY: str = os.getenv("API_KEY", "")
+
+# ── CORS ──────────────────────────────────────────────────────────────────────
+# Comma-separated list of allowed origins. Defaults to the app's own
+# same-origin frontend for local dev — set explicitly in production.
+ALLOWED_ORIGINS: list = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:8000").split(",")
+    if origin.strip()
+]
+
 # ── Pricing (USD per 1000 tokens) ─────────────────────────────────────────────
 PRICING: dict = {
     "gpt-4o-mini":   {"input": 0.00015, "output": 0.00060},

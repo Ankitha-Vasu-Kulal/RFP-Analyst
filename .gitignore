@@ -44,3 +44,8 @@ Thumbs.db
 
 # SQLite database (if any)
 *.sqlite3
+*.db
+
+# Vector store artifacts (local dev only — Postgres/pgvector is the source of truth)
+kb_index.*
+kb_meta.json

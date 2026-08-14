@@ -2,12 +2,13 @@
 routes/debug_routes.py
 =======================
 Health check and debug endpoints.
-For development only — remove or protect in production.
 
-Endpoints:
-  GET /api/health          — server health + DB stats
-  GET /api/debug/db        — list last 5 RFPs stored
-  GET /api/debug/db/{rfp_id} — inspect a single RFP record
+Split into two routers:
+  health_router — GET /api/health, always mounted, no auth (liveness probes
+                  need to work before any secret is configured/injected).
+  router        — GET /api/debug/db, GET /api/debug/db/{rfp_id}. Only
+                  mounted when ENV != "production" (see main.py), and still
+                  requires the same X-API-Key auth as every other /api route.
 """
 
 import json
@@ -19,10 +20,11 @@ from fastapi.responses import JSONResponse
 from database.db import get_db, fetch_rfp
 from config.settings import DB_PATH
 
+health_router = APIRouter()
 router = APIRouter()
 
 
-@router.get("/health")
+@health_router.get("/health")
 def health():
     """
     Check server health, DB connectivity, and running stats.
